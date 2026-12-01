@@ -574,8 +574,23 @@ export function initCoverage(root, { reducedMotion = false } = {}) {
       ctx.lineTo(x2 * s, y2 * s);
       ctx.stroke();
     });
-    ROOMS.forEach((room, i) => {
-      tags[i].style.transform = `translate(${(room.x + 0.3) * s}px, ${(room.y + 0.3) * s}px)`;
+    placeTags(ROOMS.map((room) => [(room.x + 0.3) * s, (room.y + 0.3) * s]), width);
+  }
+
+  /** Puts each room tag at its spot, kept inside the map and clear of the tags before it. */
+  function placeTags(points, mapWidth) {
+    const placed = [];
+    points.forEach(([px, py], i) => {
+      const w = tags[i].offsetWidth;
+      const h = tags[i].offsetHeight;
+      const x = Math.max(4, Math.min(px, mapWidth - w - 4));
+      let y = py;
+      let other;
+      while ((other = placed.find((p) => x < p.x + p.w && x + w > p.x && y < p.y + p.h && y + h > p.y))) {
+        y = other.y + other.h + 2;
+      }
+      placed.push({ x, y, w, h });
+      tags[i].style.transform = `translate(${x}px, ${y}px)`;
     });
   }
 
@@ -639,24 +654,14 @@ export function initCoverage(root, { reducedMotion = false } = {}) {
       projected.set(device.x, PUCK_Y, device.y).project(three.camera);
       markers[i].style.transform = `translate(${(projected.x * 0.5 + 0.5) * width}px, ${(-projected.y * 0.5 + 0.5) * height}px) translate(-50%, -50%)`;
     });
-    ROOMS.forEach((room, i) => {
+    placeTags(ROOMS.map((room) => {
       projected.set(room.x + 0.3, 0.05, room.y + 0.35).project(three.camera);
-      tags[i].style.transform = `translate(${(projected.x * 0.5 + 0.5) * width}px, ${(-projected.y * 0.5 + 0.5) * height}px)`;
-    });
+      return [(projected.x * 0.5 + 0.5) * width, (-projected.y * 0.5 + 0.5) * height];
+    }), width);
   }
-
-  // Once the map is properly in view, point at the other setup, one time.
-  const invite = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) return;
-    invite.disconnect();
-    toggles.find((t) => t.dataset.layout !== layout)?.classList.add('is-inviting');
-  }, { threshold: 0.7 });
-  invite.observe(map);
 
   toggles.forEach((button) => {
     button.addEventListener('click', () => {
-      invite.disconnect();
-      toggles.forEach((t) => t.classList.remove('is-inviting'));
       if (button.dataset.layout === layout) return;
       track('wifi-compare');
       layout = button.dataset.layout;

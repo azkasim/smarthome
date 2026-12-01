@@ -100,7 +100,7 @@ function draw({ nodes, links, notes = [] }) {
     return `<path class="wire wire--${kind}" d="${d}"/><path class="pulse" d="${d}" pathLength="100"/>`;
   }).join('');
   const tiles = nodes.map(([, x, y, icon, label]) => `<g transform="translate(${x} ${y})">`
-    + '<rect class="tile" x="-27" y="-27" width="54" height="54" rx="14"/>'
+    + '<rect class="tile" x="-27" y="-27" width="54" height="54" rx="6"/>'
     + `<path class="glyph" transform="translate(-18 -18) scale(.75)" d="${ICONS[icon]}"/>`
     + `<text y="44">${label}</text></g>`).join('');
   const extra = notes.map(([x, y, text]) => `<text class="note" x="${x}" y="${y}">${text}</text>`).join('');
@@ -152,4 +152,12 @@ export function initExplorer(root) {
   });
   root.classList.add('is-tabbed');
   select(0);
+
+  // Hold the signal along the wires until someone can see it. A diagram shown
+  // later by its tab runs it as it appears.
+  new IntersectionObserver(([entry], observer) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    root.classList.add('is-live');
+  }, { threshold: 0.3 }).observe(root.querySelector('.explorer__panels'));
 }

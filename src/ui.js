@@ -178,12 +178,12 @@ export function initPage({ reducedMotion }) {
   const covering = new Set(); // sections that already offer the same action
   const updateBar = () => {
     const { services } = read();
-    const narrow = window.innerWidth <= 900;
-    const wanted = services.length > 0 || (narrow && window.scrollY > window.innerHeight * 0.5);
-    bar.classList.toggle('is-shown', wanted && covering.size === 0);
+    bar.classList.toggle('is-shown', services.length > 0 && covering.size === 0);
     document.body.classList.toggle('has-plan', services.length > 0);
-    $('#plan-bar-count').textContent = services.length ? `${services.length} chosen` : 'Your plan';
-    $('#plan-bar-list').textContent = services.map((s) => SERVICES[s].short).join(', ') || 'Nothing chosen yet';
+    // Keep the last words while the bar slides away.
+    if (!services.length) return;
+    $('#plan-bar-count').textContent = `${services.length} chosen`;
+    $('#plan-bar-list').textContent = services.map((s) => SERVICES[s].short).join(', ');
   };
   const coverObserver = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
@@ -199,18 +199,20 @@ export function initPage({ reducedMotion }) {
     if (reducedMotion || !bar.classList.contains('is-shown')) return;
     const a = from.getBoundingClientRect();
     const b = $('#plan-bar-count').getBoundingClientRect();
+    // The bar may still be sliding in, so aim at where it will come to rest.
+    const slide = new DOMMatrix(getComputedStyle(bar).transform).m42;
     const dot = make('span', '', 'fly-dot');
     document.body.append(dot);
     const start = [a.left + a.width / 2, a.top + a.height / 2];
-    const end = [b.left + 8, b.top + b.height / 2];
+    const end = [b.left + 8, b.top - slide + b.height / 2];
     const at = (x, y, scale) => `translate(${x}px, ${y}px) scale(${scale})`;
     dot.animate([
       { transform: at(...start, 1) },
       { transform: at((start[0] + end[0]) / 2, Math.min(start[1], end[1]) - 60, 1.3), offset: 0.45 },
       { transform: at(...end, 0.7) },
-    ], { duration: 600, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }).finished.finally(() => {
+    ], { duration: 400, easing: 'cubic-bezier(0.77, 0, 0.175, 1)' }).finished.finally(() => {
       dot.remove();
-      bar.animate([{ scale: 1 }, { scale: 1.05 }, { scale: 1 }], { duration: 260 });
+      bar.animate([{ scale: 1 }, { scale: 1.03 }, { scale: 1 }], { duration: 220 });
     });
   };
 
@@ -241,6 +243,7 @@ export function initPage({ reducedMotion }) {
     $$('[data-problem]').forEach((chip) => {
       if (!serviceBox(chip.dataset.problem).checked) chip.classList.remove('is-chosen');
     });
+    if (!data.services.includes('cameras')) $('#fee-box').classList.remove('is-called');
     $('#plan-summary').textContent = data.services.map((s) => SERVICES[s].short).join(', ') || 'Not sure yet';
     updateBar();
   };
@@ -418,8 +421,14 @@ export function initPage({ reducedMotion }) {
   // ---------- header state and the process cable, which fills as you scroll ----------
   const process = $('.process__track');
   const stages = $$('.process__track li');
+  const navySections = $$('.rack, .beyond, .site-footer');
   const onScroll = () => {
     header.classList.toggle('is-scrolled', window.scrollY > 8);
+    const middle = header.offsetHeight / 2;
+    header.classList.toggle('is-dark', navySections.some((section) => {
+      const { top, bottom } = section.getBoundingClientRect();
+      return top <= middle && bottom > middle;
+    }));
     const rect = process.getBoundingClientRect();
     const vertical = window.innerWidth <= 900;
     const start = window.innerHeight * 0.85;

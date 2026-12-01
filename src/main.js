@@ -136,12 +136,7 @@ $$('[data-problem]').forEach((chip) => {
     } else {
       goToStep(demo);
     }
-    if (chip.dataset.highlight) {
-      const el = $(chip.dataset.highlight);
-      el.classList.remove('is-called');
-      void el.offsetWidth; // restart the highlight
-      el.classList.add('is-called');
-    }
+    if (chip.dataset.highlight) $(chip.dataset.highlight).classList.add('is-called');
   });
 });
 
@@ -249,10 +244,17 @@ function frame(now) {
     duskPanel.style.opacity = clamp(dusk * 1.15).toFixed(3);
     // The white wash behind the text lifts on the scenes step so the evening panel stays crisp.
     fadePanel.style.opacity = stage.clientWidth > 900 ? clamp(Math.min(0.4 + progress, Math.abs(progress - scenesAt))).toFixed(3) : '1';
+    const width = stage.clientWidth;
     anchors.forEach((anchor, i) => {
       const el = labels[i];
-      el.style.opacity = anchor.opacity.toFixed(3);
-      if (anchor.opacity > 0) el.style.transform = `translate3d(${anchor.x}px, ${anchor.y}px, 0)`;
+      const shown = anchor.opacity > 0 && anchor.x > 0 && anchor.x < width;
+      el.style.opacity = shown ? anchor.opacity.toFixed(3) : '0';
+      if (!shown) return;
+      el.style.transform = `translate3d(${anchor.x}px, ${anchor.y}px, 0)`;
+      // Near an edge the words slide inward while the dot stays on its device.
+      const half = el.firstChild.offsetWidth / 2;
+      const shift = Math.max(0, 8 + half - anchor.x) + Math.min(0, width - 8 - half - anchor.x);
+      el.style.setProperty('--shift', `${shift.toFixed(1)}px`);
     });
     const step = Math.round(progress);
     if (step !== currentStep) {
@@ -268,8 +270,6 @@ function frame(now) {
 }
 
 new ResizeObserver(sizeHouse).observe(stage);
-// The opening words slide up, so measure again once they have settled.
-steps[0].addEventListener('animationend', () => { if (house) measureSteps(); });
 // Text can change a step's height; re-measure without resizing the canvas.
 new ResizeObserver(() => { if (house) measureSteps(); }).observe(tour);
 sizeHouse();
