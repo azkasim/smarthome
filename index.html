@@ -3,21 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Steadyblue | Smart home networks, cameras and media servers</title>
-  <meta name="description" content="We design and install UniFi home networks, Wi-Fi, security cameras, media servers and smart home controls, neatly racked and handed over to you.">
-  <meta name="theme-color" content="#ffffff">
-  <meta property="og:title" content="Smart homes, wired properly">
-  <meta property="og:description" content="Home networks, Wi-Fi, security cameras, media servers and smart controls.">
-  <meta property="og:type" content="website">
-  <!-- Change to the full address once the site is live, e.g. https://yourdomain.com/assets/og.jpg -->
-  <meta property="og:image" content="assets/og.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta name="twitter:card" content="summary_large_image">
+  <!-- seo:start -->
+  <!-- seo:end -->
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/font.css">
   <link rel="stylesheet" href="styles.css">
   <script src="config.js" defer></script>
+  <script src="analytics.js" defer></script>
   <script src="assets/app.js" defer></script>
 </head>
 <body>
@@ -33,10 +25,10 @@
       <span class="visually-hidden">Menu</span>
     </button>
     <nav class="site-nav" id="site-nav" aria-label="Main">
-      <a href="#services">Services</a>
-      <a href="#beyond">Bigger jobs</a>
       <a href="#coverage">Wi-Fi</a>
+      <a href="#services">Services</a>
       <a href="#process">How it works</a>
+      <a href="#beyond">Bigger jobs</a>
       <a href="#questions">Questions</a>
       <a class="button button--small" href="#plan">Plan my home</a>
     </nav>
@@ -47,69 +39,62 @@
     <section class="tour" id="top" aria-label="A walk through a smart home">
       <div class="tour__stage">
         <div class="tour__dusk"></div>
+        <div class="tour__poster"></div>
         <canvas id="house" role="img" aria-label="3D cutaway of a house showing a network rack, Wi-Fi access points, security cameras, screens and lights, all joined by blue cables."></canvas>
         <div class="tour__labels" aria-hidden="true"></div>
         <div class="tour__fade"></div>
         <nav class="layers" aria-label="Parts of the house">
-          <button type="button" data-step="0" aria-current="step">Whole home</button>
-          <button type="button" data-step="1">Rack</button>
-          <button type="button" data-step="2">Wi-Fi</button>
-          <button type="button" data-step="3">Cameras</button>
-          <button type="button" data-step="4">Media</button>
-          <button type="button" data-step="5">Workshop</button>
-          <button type="button" data-step="6">Scenes</button>
+          <button type="button" data-step="home" aria-current="step">Whole home</button>
+          <button type="button" data-step="wifi">Wi-Fi</button>
+          <button type="button" data-step="cameras">Cameras</button>
+          <button type="button" data-step="scenes">Scenes</button>
+          <button type="button" data-step="media">Media</button>
+          <button type="button" data-step="workshop">Workshop</button>
+          <button type="button" data-step="rack">Rack</button>
         </nav>
       </div>
 
       <div class="tour__steps">
-        <div class="step step--hero">
+        <div class="step step--hero" data-key="home">
           <div class="step__body">
-            <h1>Smart homes, wired properly.</h1>
-            <p class="lead">We design and install UniFi networks, security cameras, media servers and smart controls, then hand you the keys to all of it.</p>
-            <div class="actions">
-              <a class="button" href="#plan">Plan my home</a>
-              <a class="button button--ghost" href="#rack">Look inside the rack</a>
+            <h1>Wi-Fi in every room. Cameras with no recording fee.</h1>
+            <p class="lead">We wire your home properly: network, cameras, media and smart controls, installed<span data-site="area-phrase" hidden></span> and handed over to you.</p>
+            <div class="problems">
+              <p class="problems__title" id="problems-title">What bugs you at home?</p>
+              <div class="problems__list" role="group" aria-labelledby="problems-title">
+                <button type="button" data-problem="wifi" data-demo="#coverage">Calls drop in back rooms</button>
+                <button type="button" data-problem="cameras" data-demo="cameras">Can't see who's at the door</button>
+                <button type="button" data-problem="cameras" data-demo="cameras" data-highlight="#fee-box">Paying monthly to record</button>
+                <button type="button" data-problem="outbuilding" data-demo="workshop">No signal in the shed</button>
+                <button type="button" data-problem="smart" data-demo="scenes">Too many apps and switches</button>
+                <button type="button" data-problem="media" data-demo="media">Films and photos scattered</button>
+              </div>
             </div>
-            <p class="hint">Scroll to walk through the house.</p>
+            <p class="hint">Or scroll to walk through the house.</p>
           </div>
         </div>
 
-        <div class="step">
-          <div class="step__body">
-            <h2>Everything starts at one tidy rack</h2>
-            <p>The gateway, switch, camera recorder and battery backup sit in one cabinet. Every cable runs back to it and is labelled, so a fault takes minutes to trace.</p>
-          </div>
-        </div>
-
-        <div class="step">
+        <div class="step" data-key="wifi">
           <div class="step__body">
             <h2>Wi-Fi that reaches the back bedroom</h2>
             <p>Access points go where you use your devices, each on its own cable. Your phone moves between them as you walk through the house, on a single network name.</p>
+            <p class="step__more"><a href="#coverage">Find your dead spots</a></p>
           </div>
         </div>
 
-        <div class="step">
+        <div class="step" data-key="cameras">
           <div class="step__body">
             <h2>Cameras that record at home</h2>
             <p>Footage is saved to a recorder in your rack, with no monthly recording fee. Supported cameras can tell a person from a car and alert your phone.</p>
+            <div class="fee" id="fee-box">
+              <label for="fee">Paying for recording now? Type your monthly fee</label>
+              <span class="fee__input"><span data-currency>$</span><input id="fee" type="number" inputmode="decimal" min="0" step="any"></span>
+              <p class="fee__total" id="fee-total" aria-live="polite">See what it adds up to over five years.</p>
+            </div>
           </div>
         </div>
 
-        <div class="step">
-          <div class="step__body">
-            <h2>Your own library on every screen</h2>
-            <p>We build a media server for your home videos, photos, music and films, then set up the apps on your TVs, tablets and phones.</p>
-          </div>
-        </div>
-
-        <div class="step">
-          <div class="step__body">
-            <h2>The workshop gets the same network</h2>
-            <p>A wireless bridge or a buried fibre run carries your network to the shed, garage or barn. Inside, a sealed switch box powers Wi-Fi and cameras built for dust and weather.</p>
-          </div>
-        </div>
-
-        <div class="step">
+        <div class="step" data-key="scenes">
           <div class="step__body">
             <h2>One tap sets the whole house</h2>
             <p>Lights, blinds, screens and cameras can change together. Try a scene:</p>
@@ -121,6 +106,383 @@
             <p class="scene-note" id="scene-note" aria-live="polite">Blinds close, lights dim and a blue glow comes up behind the TV.</p>
           </div>
         </div>
+
+        <div class="step" data-key="media">
+          <div class="step__body">
+            <h2>Your own library on every screen</h2>
+            <p>We build a media server for your home videos, photos, music and films, then set up the apps on your TVs, tablets and phones.</p>
+          </div>
+        </div>
+
+        <div class="step" data-key="workshop">
+          <div class="step__body">
+            <h2>The workshop gets the same network</h2>
+            <p>A wireless bridge or a buried fibre run carries your network to the shed, garage or barn. Inside, a sealed switch box powers Wi-Fi and cameras built for dust and weather.</p>
+          </div>
+        </div>
+
+        <div class="step" data-key="rack">
+          <div class="step__body">
+            <h2>It all runs back to one tidy rack</h2>
+            <p>The gateway, switch, camera recorder and battery backup sit in one cabinet. Every cable is labelled, so a fault takes minutes to trace.</p>
+            <p class="step__more"><a href="#rack">Look inside the rack</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Wi-Fi coverage ============ -->
+    <section class="section coverage" id="coverage" data-layout="router">
+      <div class="coverage__intro">
+        <h2>Find the dead spots</h2>
+        <p>Most homes run on one router in a cupboard. Switch to planned access points and watch the dead spots clear.</p>
+        <div class="toggle" role="group" aria-label="Wi-Fi setup">
+          <button type="button" data-layout="router" aria-pressed="true">One router</button>
+          <button type="button" data-layout="planned" aria-pressed="false">Planned access points</button>
+        </div>
+        <p class="coverage__summary" id="coverage-summary"></p>
+        <p class="visually-hidden" id="coverage-live" aria-live="polite"></p>
+        <ul class="rooms" id="rooms"></ul>
+      </div>
+      <div class="coverage__plan">
+        <div class="coverage__map">
+          <canvas role="img" aria-label="Floor plan of a single-storey house, shaded by Wi-Fi signal strength. The room list beside it gives the signal for each room."></canvas>
+        </div>
+        <p class="coverage__cta"><a class="button" href="#plan" data-choose="wifi">Plan this Wi-Fi for my home</a></p>
+        <div class="coverage__foot">
+          <ul class="legend" aria-label="Signal key">
+            <li><span class="room-dot room-dot--strong"></span>Strong</li>
+            <li><span class="room-dot room-dot--good"></span>Good</li>
+            <li><span class="room-dot room-dot--weak"></span>Weak</li>
+            <li><span class="room-dot room-dot--none"></span>No signal</li>
+          </ul>
+          <p>Drag the Wi-Fi points to try other spots. Signal is estimated from distance and walls.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Services ============ -->
+    <section class="section services" id="services">
+      <h2>What we install</h2>
+      <div class="explorer">
+        <div class="explorer__tabs" aria-label="What we install">
+          <a id="tab-network" href="#job-network"><svg class="service-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="7" width="30" height="34" rx="4"/><path d="M9 18h30M9 29h30M15 12.5h2M15 23.5h2M15 35h2M28 12.5h6M28 23.5h6"/></svg><span>Network and rack</span></a>
+          <a id="tab-wifi" href="#job-wifi"><svg class="service-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 19a25 25 0 0 1 34 0M13.5 26a16 16 0 0 1 21 0M20 33a7 7 0 0 1 8 0"/><circle cx="24" cy="39" r="1.6"/></svg><span>Whole-home Wi-Fi</span></a>
+          <a id="tab-cameras" href="#job-cameras"><svg class="service-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 14l28 7-4 13-28-7zM33 25l8 2-2 7-8-2M13 30v9H7"/><circle cx="14" cy="22" r="3"/></svg><span>Security cameras</span></a>
+          <a id="tab-media" href="#job-media"><svg class="service-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="25" rx="4"/><path d="M20 16l10 5.5L20 27zM16 41h16"/></svg><span>Media servers</span></a>
+          <a id="tab-smart" href="#job-smart"><svg class="service-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M17 32c-4-3-6-6.5-6-11a13 13 0 0 1 26 0c0 4.5-2 8-6 11v4H17zM19 42h10"/></svg><span>Smart home control</span></a>
+        </div>
+        <div class="explorer__panels">
+          <article class="explorer__panel" id="job-network">
+            <div class="explorer__text">
+              <h3>Network and rack</h3>
+              <p>The foundation everything else runs on.</p>
+              <ul>
+                <li>Gateway and firewall</li>
+                <li>Network cabling to the rooms that need it</li>
+                <li>Switching with power over Ethernet</li>
+                <li>Rack or wall cabinet with a labelled patch panel</li>
+                <li>Separate networks for guests and smart devices</li>
+              </ul>
+              <div class="explorer__actions">
+                <button class="add" type="button" data-add="network">Add to my plan</button>
+              </div>
+            </div>
+            <div class="explorer__diagram" data-diagram="network"></div>
+          </article>
+          <article class="explorer__panel" id="job-wifi">
+            <div class="explorer__text">
+              <h3>Whole-home Wi-Fi</h3>
+              <p>Coverage planned around your walls and the places you sit.</p>
+              <ul>
+                <li>Placement planned before any holes are drilled</li>
+                <li>Ceiling, wall and outdoor access points</li>
+                <li>Coverage for patios, garages and workshops</li>
+                <li>Signal checked room by room after install</li>
+              </ul>
+              <div class="explorer__actions">
+                <button class="add" type="button" data-add="wifi">Add to my plan</button>
+              <a href="wifi-installation.html">More about Wi-Fi installs</a>
+              </div>
+            </div>
+            <div class="explorer__diagram" data-diagram="wifi"></div>
+          </article>
+          <article class="explorer__panel" id="job-cameras">
+            <div class="explorer__text">
+              <h3>Security cameras</h3>
+              <p>UniFi Protect cameras, recording to your own hardware.</p>
+              <ul>
+                <li>Indoor, outdoor and doorbell cameras</li>
+                <li>Local recorder sized to the history you want</li>
+                <li>Phone app and alerts set up for your household</li>
+                <li>Privacy zones so neighbours stay out of frame</li>
+              </ul>
+              <div class="explorer__actions">
+                <button class="add" type="button" data-add="cameras">Add to my plan</button>
+              <a href="security-cameras.html">More about security cameras</a>
+              </div>
+            </div>
+            <div class="explorer__diagram" data-diagram="cameras"></div>
+          </article>
+          <article class="explorer__panel" id="job-media">
+            <div class="explorer__text">
+              <h3>Media servers</h3>
+              <p>Your collection in one place, playable anywhere in the house.</p>
+              <ul>
+                <li>Server hardware and storage sized to your library</li>
+                <li>Plex or Jellyfin installed and organised</li>
+                <li>Apps on TVs, tablets and phones</li>
+                <li>Secure viewing away from home, if you want it</li>
+              </ul>
+              <div class="explorer__actions">
+                <button class="add" type="button" data-add="media">Add to my plan</button>
+              </div>
+            </div>
+            <div class="explorer__diagram" data-diagram="media"></div>
+          </article>
+          <article class="explorer__panel" id="job-smart">
+            <div class="explorer__text">
+              <h3>Smart home control</h3>
+              <p>Everyday controls that work from the wall as well as the phone.</p>
+              <ul>
+                <li>Lighting, blinds, locks and thermostats</li>
+                <li>Scenes and schedules built around your routine</li>
+                <li>Voice assistant setup</li>
+                <li>Switches that still work as switches</li>
+              </ul>
+              <div class="explorer__actions">
+                <button class="add" type="button" data-add="smart">Add to my plan</button>
+              </div>
+            </div>
+            <div class="explorer__diagram" data-diagram="smart"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Proof (filled from config.js, hidden while empty) ============ -->
+    <section class="section proof" id="proof" hidden>
+      <h2>Our work</h2>
+      <ul class="proof__photos" hidden></ul>
+      <ul class="proof__reviews" hidden></ul>
+      <ul class="proof__licences" hidden></ul>
+    </section>
+
+    <!-- ============ Quote form ============ -->
+    <section class="section plan" id="plan">
+      <div class="plan__intro">
+        <h2>Plan your home</h2>
+        <p>Choose what you need and see the starting kit. Your details come last.</p>
+        <p class="plan__promise" data-site="walkthrough" hidden></p>
+        <p class="plan__promise" data-site="replyTime" hidden></p>
+      </div>
+      <form class="plan__form" id="quote" novalidate>
+        <div data-form-step="1">
+          <fieldset>
+            <legend>What would you like?</legend>
+            <div class="chips">
+              <label><input type="checkbox" name="services" value="network"><span>Network and rack</span></label>
+              <label><input type="checkbox" name="services" value="wifi"><span>Wi-Fi</span></label>
+              <label><input type="checkbox" name="services" value="cameras"><span>Cameras</span></label>
+              <label><input type="checkbox" name="services" value="media"><span>Media server</span></label>
+              <label><input type="checkbox" name="services" value="smart"><span>Smart controls</span></label>
+              <label><input type="checkbox" name="services" value="outbuilding"><span>Workshop or shed</span></label>
+              <label><input type="checkbox" name="services" value="homelab"><span>Home lab</span></label>
+            </div>
+          </fieldset>
+          <div class="fields">
+            <label class="field">
+              <span>Type of home</span>
+              <select name="size">
+                <option value="apartment">Apartment or townhouse</option>
+                <option value="small" selected>House with 2 to 3 bedrooms</option>
+                <option value="large">House with 4 or more bedrooms</option>
+                <option value="estate">Large property with outbuildings</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Floors, including basement</span>
+              <select name="floors">
+                <option value="1">1</option>
+                <option value="2" selected>2</option>
+                <option value="3">3 or more</option>
+              </select>
+            </label>
+          </div>
+          <div class="price" id="price" hidden>
+            <span>Estimated range</span>
+            <strong></strong>
+            <small></small>
+          </div>
+          <button class="button" type="button" id="to-details">Next: your details</button>
+        </div>
+
+        <div data-form-step="2">
+          <p class="chosen"><span>Your plan: <strong id="plan-summary">Not sure yet</strong></span> <button type="button" id="to-services">Change</button></p>
+          <div class="fields">
+            <div class="field field--wide">
+              <label for="name">Your name</label>
+              <input id="name" name="name" autocomplete="name" required aria-describedby="name-error">
+              <small id="name-error" class="field__error"></small>
+            </div>
+            <p class="field-hint field--wide">Give an email address or a phone number, whichever suits you.</p>
+            <div class="field">
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" autocomplete="email" aria-describedby="email-error">
+              <small id="email-error" class="field__error"></small>
+            </div>
+            <div class="field">
+              <label for="phone">Phone</label>
+              <input id="phone" name="phone" type="tel" autocomplete="tel" aria-describedby="phone-error">
+              <small id="phone-error" class="field__error"></small>
+            </div>
+            <label class="field field--wide">
+              <span>Town or suburb (optional)</span>
+              <input name="town" autocomplete="address-level2">
+            </label>
+            <label class="field field--wide">
+              <span>Anything we should know? (optional)</span>
+              <textarea name="notes" rows="4" placeholder="Dead spots, existing equipment, a renovation coming up"></textarea>
+            </label>
+          </div>
+          <div class="trap" aria-hidden="true">
+            <label>Leave this empty <input name="_gotcha" tabindex="-1" autocomplete="off"></label>
+          </div>
+          <button class="button" type="submit">Send request</button>
+          <p class="privacy">We use these details only to reply to your request.</p>
+        </div>
+        <p class="form-status" id="form-status" role="status"></p>
+      </form>
+      <div class="plan__aside">
+        <aside class="kit" aria-labelledby="kit-title">
+          <h3 id="kit-title">Your starting kit</h3>
+          <ul id="kit" aria-live="polite"></ul>
+          <p>A rough starting point. We confirm the final list after seeing your home.</p>
+        </aside>
+      <aside class="handover" aria-labelledby="handover-title">
+        <h3 id="handover-title">In your handover pack</h3>
+        <ul>
+          <li>Floor plan with every cable and device marked</li>
+          <li>Test result for every cable</li>
+          <li>Admin logins, set up in your name</li>
+          <li>Equipment list with serial numbers and warranty dates</li>
+          <li>Notes on spare capacity for later additions</li>
+        </ul>
+      </aside>
+      </div>
+    </section>
+
+    <!-- ============ Process ============ -->
+    <section class="section process" id="process">
+      <h2>How a job runs</h2>
+      <ol class="process__track">
+        <li>
+          <h3>1. Walkthrough</h3>
+          <p>We visit, check your internet connection and how cable can get through the house, and listen to what you want it to do.</p>
+        </li>
+        <li>
+          <h3>2. Plan and quote</h3>
+          <p>You get a drawing showing where each cable and device goes, with an itemised quote.</p>
+        </li>
+        <li>
+          <h3>3. Install</h3>
+          <p>We run cable, mount the devices, build the rack and clean up after ourselves.</p>
+        </li>
+        <li>
+          <h3>4. Handover</h3>
+          <p>We show you the apps and give you the passwords and labelled drawing. The system is yours.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ============ Standards ============ -->
+    <section class="section standards" id="standards">
+      <div class="standards__intro">
+        <h2>What wired properly means</h2>
+        <p>These are the rules every install follows, whatever its size.</p>
+      </div>
+      <ul class="standards__list">
+        <li><h3>Tested, then labelled</h3><p>Each cable is tested end to end and labelled at both ends with the same name as the drawing.</p></li>
+        <li><h3>Runs you can trace</h3><p>Cable goes in trays, conduit or inside walls. It is never stapled across a ceiling or left loose.</p></li>
+        <li><h3>Room to grow</h3><p>Racks and switches are sized with spare ports and space, so adding a camera later is a small job.</p></li>
+        <li><h3>Sealed where it passes</h3><p>Holes through outside walls are weather-sealed. Where cable passes between floors, the gap is fire-stopped.</p></li>
+        <li><h3>Power that holds</h3><p>Battery backup keeps the network and cameras running through short power cuts.</p></li>
+        <li><h3>Left clean</h3><p>Offcuts, dust and packaging leave with us. Patched holes are filled and ready for paint.</p></li>
+      </ul>
+    </section>
+
+    <!-- ============ Aftercare ============ -->
+    <section class="section aftercare" id="aftercare">
+      <h2>After the install</h2>
+      <div class="aftercare__options">
+        <div class="care">
+          <h3>Yours outright</h3>
+          <p>No ongoing fee. Everything is in your name, and you can call us whenever you need a hand.</p>
+        </div>
+        <div class="care care--featured">
+          <h3>Remote care</h3>
+          <p>With your permission, we watch the system for faults, install updates and fix most problems without a visit. The monthly cost is in your quote.</p>
+        </div>
+        <div class="care">
+          <h3>Visits when you need them</h3>
+          <p>Moving rooms around, adding a camera or wiring a new shed. Booked as a job, quoted before we start.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Bigger jobs ============ -->
+    <section class="section beyond" id="beyond">
+      <div class="beyond__intro">
+        <h2>Sheds, acreage and home labs</h2>
+        <p>Some networks have to reach further or carry more. We plan these the same way as a house: every link, cable and power source drawn before work starts.</p>
+      </div>
+      <div class="beyond__grid">
+        <article class="job">
+          <svg class="job__icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 22 24 9l18 13M10 19v21h28V19M19 40V28h10v12"/><path d="M3 9h6M3 14h4" opacity=".5"/></svg>
+          <h3>Workshops and sheds</h3>
+          <p>Wi-Fi, cameras and wired ports in buildings away from the house.</p>
+          <ul>
+            <li>Wireless bridge between buildings, or fibre in a trench</li>
+            <li>Access points and cameras rated for dust and weather</li>
+            <li>Sealed switch boxes for damp or dusty spaces</li>
+          </ul>
+          <button class="add" type="button" data-add="outbuilding">Add to my plan</button>
+        </article>
+        <article class="job">
+          <svg class="job__icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 38c8-6 14-6 20-2s12 4 20-2M9 30V18l6-4 6 4v12M33 26v-8M29 18h8M33 18l-3-6h6z"/></svg>
+          <h3>Acreage and farms</h3>
+          <p>Coverage across long driveways, gates, stables and paddocks.</p>
+          <ul>
+            <li>Long-range links between buildings and gates</li>
+            <li>Driveway and gate cameras with vehicle alerts</li>
+            <li>Solar and battery power where there is no mains</li>
+          </ul>
+          <button class="add" type="button" data-add="outbuilding">Add to my plan</button>
+          <a class="job__more" href="sheds-and-acreage.html">More about sheds and acreage</a>
+        </article>
+        <article class="job">
+          <svg class="job__icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="5" width="24" height="38" rx="3"/><path d="M12 14h24M12 23h24M12 32h24M17 9.5h2M17 18.5h2M17 27.5h2M17 37h2M27 9.5h5M27 18.5h5"/></svg>
+          <h3>Home labs</h3>
+          <p>A proper rack for the servers, storage and test gear you run at home.</p>
+          <ul>
+            <li>Full-height racks with cable management and airflow</li>
+            <li>10-gigabit links between servers and storage</li>
+            <li>Lab gear on its own network, with remote access by VPN</li>
+            <li>Battery backup that shuts servers down cleanly</li>
+          </ul>
+          <button class="add" type="button" data-add="homelab">Add to my plan</button>
+        </article>
+        <article class="job">
+          <svg class="job__icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="14" width="36" height="26" rx="4"/><path d="M17 14V9h14v5M6 25h36M22 25v4h4v-4"/></svg>
+          <h3>Home businesses</h3>
+          <p>Keep work, family and visitors on separate networks.</p>
+          <ul>
+            <li>Business network and Wi-Fi kept apart from the household</li>
+            <li>Backup internet that takes over if the main line drops</li>
+            <li>Door access and cameras for client visits</li>
+          </ul>
+          <button class="add" type="button" data-add="network">Add to my plan</button>
+        </article>
       </div>
     </section>
 
@@ -159,315 +521,6 @@
           <p>Carries the network and cameras through short power cuts, and gives servers time to shut down safely in long ones.</p>
         </li>
       </ol>
-    </section>
-
-    <!-- ============ Wi-Fi coverage ============ -->
-    <section class="section coverage" id="coverage" data-layout="router">
-      <div class="coverage__intro">
-        <h2>Find the dead spots</h2>
-        <p>Most homes run on one router in a cupboard. Compare it with access points placed where people use their devices.</p>
-        <div class="toggle" role="group" aria-label="Wi-Fi setup">
-          <button type="button" data-layout="router" aria-pressed="true">One router</button>
-          <button type="button" data-layout="planned" aria-pressed="false">Planned access points</button>
-        </div>
-        <p class="coverage__summary" id="coverage-summary" aria-live="polite"></p>
-        <ul class="rooms" id="rooms"></ul>
-      </div>
-      <div class="coverage__plan">
-        <div class="coverage__map">
-          <canvas role="img" aria-label="Floor plan of a single-storey house, shaded by Wi-Fi signal strength. The room list beside it gives the signal for each room."></canvas>
-        </div>
-        <div class="coverage__foot">
-          <ul class="legend" aria-label="Signal key">
-            <li><span class="room-dot room-dot--strong"></span>Strong</li>
-            <li><span class="room-dot room-dot--good"></span>Good</li>
-            <li><span class="room-dot room-dot--weak"></span>Weak</li>
-            <li><span class="room-dot room-dot--none"></span>No signal</li>
-          </ul>
-          <p>Drag the Wi-Fi points to try other spots. Signal is estimated from distance and walls.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ Services ============ -->
-    <section class="section services" id="services">
-      <h2>What we install</h2>
-      <ul class="service-list">
-        <li>
-          <svg class="service-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="7" width="30" height="34" rx="4"/><path d="M9 18h30M9 29h30M15 12.5h2M15 23.5h2M15 35h2M28 12.5h6M28 23.5h6"/></svg>
-          <div class="service-name">
-            <h3>Network and rack</h3>
-            <button class="add" type="button" data-add="network">Add to my plan</button>
-          </div>
-          <div class="service-detail">
-            <p>The foundation everything else runs on.</p>
-            <ul>
-              <li>Gateway and firewall</li>
-              <li>Network cabling to the rooms that need it</li>
-              <li>Switching with power over Ethernet</li>
-              <li>Rack or wall cabinet with a labelled patch panel</li>
-              <li>Separate networks for guests and smart devices</li>
-            </ul>
-          </div>
-        </li>
-        <li>
-          <svg class="service-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 19a25 25 0 0 1 34 0M13.5 26a16 16 0 0 1 21 0M20 33a7 7 0 0 1 8 0"/><circle cx="24" cy="39" r="1.6"/></svg>
-          <div class="service-name">
-            <h3>Whole-home Wi-Fi</h3>
-            <button class="add" type="button" data-add="wifi">Add to my plan</button>
-          </div>
-          <div class="service-detail">
-            <p>Coverage planned around your walls and the places you sit.</p>
-            <ul>
-              <li>Placement planned before any holes are drilled</li>
-              <li>Ceiling, wall and outdoor access points</li>
-              <li>Coverage for patios, garages and workshops</li>
-              <li>Signal checked room by room after install</li>
-            </ul>
-          </div>
-        </li>
-        <li>
-          <svg class="service-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 14l28 7-4 13-28-7zM33 25l8 2-2 7-8-2M13 30v9H7"/><circle cx="14" cy="22" r="3"/></svg>
-          <div class="service-name">
-            <h3>Security cameras</h3>
-            <button class="add" type="button" data-add="cameras">Add to my plan</button>
-          </div>
-          <div class="service-detail">
-            <p>UniFi Protect cameras, recording to your own hardware.</p>
-            <ul>
-              <li>Indoor, outdoor and doorbell cameras</li>
-              <li>Local recorder sized to the history you want</li>
-              <li>Phone app and alerts set up for your household</li>
-              <li>Privacy zones so neighbours stay out of frame</li>
-            </ul>
-          </div>
-        </li>
-        <li>
-          <svg class="service-icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="25" rx="4"/><path d="M20 16l10 5.5L20 27zM16 41h16"/></svg>
-          <div class="service-name">
-            <h3>Media servers</h3>
-            <button class="add" type="button" data-add="media">Add to my plan</button>
-          </div>
-          <div class="service-detail">
-            <p>Your collection in one place, playable anywhere in the house.</p>
-            <ul>
-              <li>Server hardware and storage sized to your library</li>
-              <li>Plex or Jellyfin installed and organised</li>
-              <li>Apps on TVs, tablets and phones</li>
-              <li>Secure viewing away from home, if you want it</li>
-            </ul>
-          </div>
-        </li>
-        <li>
-          <svg class="service-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M17 32c-4-3-6-6.5-6-11a13 13 0 0 1 26 0c0 4.5-2 8-6 11v4H17zM19 42h10"/></svg>
-          <div class="service-name">
-            <h3>Smart home control</h3>
-            <button class="add" type="button" data-add="smart">Add to my plan</button>
-          </div>
-          <div class="service-detail">
-            <p>Everyday controls that work from the wall as well as the phone.</p>
-            <ul>
-              <li>Lighting, blinds, locks and thermostats</li>
-              <li>Scenes and schedules built around your routine</li>
-              <li>Voice assistant setup</li>
-              <li>Switches that still work as switches</li>
-            </ul>
-          </div>
-        </li>
-      </ul>
-    </section>
-
-    <!-- ============ Bigger jobs ============ -->
-    <section class="section beyond" id="beyond">
-      <div class="beyond__intro">
-        <h2>Sheds, acreage and home labs</h2>
-        <p>Some networks have to reach further or carry more. We plan these the same way as a house: every link, cable and power source drawn before work starts.</p>
-      </div>
-      <div class="beyond__grid">
-        <article class="job">
-          <svg class="job__icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M6 22 24 9l18 13M10 19v21h28V19M19 40V28h10v12"/><path d="M3 9h6M3 14h4" opacity=".5"/></svg>
-          <h3>Workshops and sheds</h3>
-          <p>Wi-Fi, cameras and wired ports in buildings away from the house.</p>
-          <ul>
-            <li>Wireless bridge between buildings, or fibre in a trench</li>
-            <li>Access points and cameras rated for dust and weather</li>
-            <li>Sealed switch boxes for damp or dusty spaces</li>
-          </ul>
-          <button class="add" type="button" data-add="outbuilding">Add to my plan</button>
-        </article>
-        <article class="job">
-          <svg class="job__icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M4 38c8-6 14-6 20-2s12 4 20-2M9 30V18l6-4 6 4v12M33 26v-8M29 18h8M33 18l-3-6h6z"/></svg>
-          <h3>Acreage and farms</h3>
-          <p>Coverage across long driveways, gates, stables and paddocks.</p>
-          <ul>
-            <li>Long-range links between buildings and gates</li>
-            <li>Driveway and gate cameras with vehicle alerts</li>
-            <li>Solar and battery power where there is no mains</li>
-          </ul>
-          <button class="add" type="button" data-add="outbuilding">Add to my plan</button>
-        </article>
-        <article class="job">
-          <svg class="job__icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="5" width="24" height="38" rx="3"/><path d="M12 14h24M12 23h24M12 32h24M17 9.5h2M17 18.5h2M17 27.5h2M17 37h2M27 9.5h5M27 18.5h5"/></svg>
-          <h3>Home labs</h3>
-          <p>A proper rack for the servers, storage and test gear you run at home.</p>
-          <ul>
-            <li>Full-height racks with cable management and airflow</li>
-            <li>10-gigabit links between servers and storage</li>
-            <li>Lab gear on its own network, with remote access by VPN</li>
-            <li>Battery backup that shuts servers down cleanly</li>
-          </ul>
-          <button class="add" type="button" data-add="homelab">Add to my plan</button>
-        </article>
-        <article class="job">
-          <svg class="job__icon" viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="14" width="36" height="26" rx="4"/><path d="M17 14V9h14v5M6 25h36M22 25v4h4v-4"/></svg>
-          <h3>Home businesses</h3>
-          <p>Keep work, family and visitors on separate networks.</p>
-          <ul>
-            <li>Business network and Wi-Fi kept apart from the household</li>
-            <li>Backup internet that takes over if the main line drops</li>
-            <li>Door access and cameras for client visits</li>
-          </ul>
-          <button class="add" type="button" data-add="network">Add to my plan</button>
-        </article>
-      </div>
-    </section>
-
-    <!-- ============ Standards ============ -->
-    <section class="section standards" id="standards">
-      <div class="standards__intro">
-        <h2>What wired properly means</h2>
-        <p>These are the rules every install follows, whatever its size.</p>
-      </div>
-      <ul class="standards__list">
-        <li><h3>Tested, then labelled</h3><p>Each cable is tested end to end and labelled at both ends with the same name as the drawing.</p></li>
-        <li><h3>Runs you can trace</h3><p>Cable goes in trays, conduit or inside walls. It is never stapled across a ceiling or left loose.</p></li>
-        <li><h3>Room to grow</h3><p>Racks and switches are sized with spare ports and space, so adding a camera later is a small job.</p></li>
-        <li><h3>Sealed where it passes</h3><p>Holes through outside walls are weather-sealed. Where cable passes between floors, the gap is fire-stopped.</p></li>
-        <li><h3>Power that holds</h3><p>Battery backup keeps the network and cameras running through short power cuts.</p></li>
-        <li><h3>Left clean</h3><p>Offcuts, dust and packaging leave with us. Patched holes are filled and ready for paint.</p></li>
-      </ul>
-      <aside class="handover" aria-labelledby="handover-title">
-        <h3 id="handover-title">In your handover pack</h3>
-        <ul>
-          <li>Floor plan with every cable and device marked</li>
-          <li>Test result for every cable</li>
-          <li>Admin logins, set up in your name</li>
-          <li>Equipment list with serial numbers and warranty dates</li>
-          <li>Notes on spare capacity for later additions</li>
-        </ul>
-      </aside>
-    </section>
-
-    <!-- ============ Process ============ -->
-    <section class="section process" id="process">
-      <h2>How a job runs</h2>
-      <ol class="process__track">
-        <li>
-          <h3>1. Walkthrough</h3>
-          <p>We visit, check your internet connection and how cable can get through the house, and listen to what you want it to do.</p>
-        </li>
-        <li>
-          <h3>2. Plan and quote</h3>
-          <p>You get a drawing showing where each cable and device goes, with an itemised quote.</p>
-        </li>
-        <li>
-          <h3>3. Install</h3>
-          <p>We run cable, mount the devices, build the rack and clean up after ourselves.</p>
-        </li>
-        <li>
-          <h3>4. Handover</h3>
-          <p>We show you the apps and give you the passwords and labelled drawing. The system is yours.</p>
-        </li>
-      </ol>
-    </section>
-
-    <!-- ============ Aftercare ============ -->
-    <section class="section aftercare" id="aftercare">
-      <h2>After the install</h2>
-      <div class="aftercare__options">
-        <div class="care">
-          <h3>Yours outright</h3>
-          <p>No ongoing fee. Everything is in your name, and you can call us whenever you need a hand.</p>
-        </div>
-        <div class="care care--featured">
-          <h3>Remote care</h3>
-          <p>With your permission, we watch the system for faults, install updates and fix most problems without a visit. The monthly cost is in your quote.</p>
-        </div>
-        <div class="care">
-          <h3>Visits when you need them</h3>
-          <p>Moving rooms around, adding a camera or wiring a new shed. Booked as a job, quoted before we start.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ Quote form ============ -->
-    <section class="section plan" id="plan">
-      <div class="plan__intro">
-        <h2>Plan your home</h2>
-        <p>Tell us about the place. The list beside the form updates as you choose.</p>
-      </div>
-      <form class="plan__form" id="quote" novalidate>
-        <fieldset>
-          <legend>What would you like?</legend>
-          <div class="chips">
-            <label><input type="checkbox" name="services" value="network" checked><span>Network and rack</span></label>
-            <label><input type="checkbox" name="services" value="wifi" checked><span>Wi-Fi</span></label>
-            <label><input type="checkbox" name="services" value="cameras"><span>Cameras</span></label>
-            <label><input type="checkbox" name="services" value="media"><span>Media server</span></label>
-            <label><input type="checkbox" name="services" value="smart"><span>Smart controls</span></label>
-            <label><input type="checkbox" name="services" value="outbuilding"><span>Workshop or shed</span></label>
-            <label><input type="checkbox" name="services" value="homelab"><span>Home lab</span></label>
-          </div>
-        </fieldset>
-        <div class="fields">
-          <label class="field">
-            <span>Type of home</span>
-            <select name="size">
-              <option value="apartment">Apartment or townhouse</option>
-              <option value="small" selected>House with 2 to 3 bedrooms</option>
-              <option value="large">House with 4 or more bedrooms</option>
-              <option value="estate">Large property with outbuildings</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Floors, including basement</span>
-            <select name="floors">
-              <option value="1">1</option>
-              <option value="2" selected>2</option>
-              <option value="3">3 or more</option>
-            </select>
-          </label>
-          <div class="field">
-            <label for="name">Your name</label>
-            <input id="name" name="name" autocomplete="name" required aria-describedby="name-error">
-            <small id="name-error" class="field__error"></small>
-          </div>
-          <div class="field">
-            <label for="email">Email</label>
-            <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-error">
-            <small id="email-error" class="field__error"></small>
-          </div>
-          <label class="field">
-            <span>Phone (optional)</span>
-            <input name="phone" type="tel" autocomplete="tel">
-          </label>
-          <label class="field">
-            <span>Town or suburb (optional)</span>
-            <input name="town" autocomplete="address-level2">
-          </label>
-          <label class="field field--wide">
-            <span>Anything we should know? (optional)</span>
-            <textarea name="notes" rows="4" placeholder="Dead spots, existing equipment, a renovation coming up"></textarea>
-          </label>
-        </div>
-        <button class="button" type="submit">Send request</button>
-        <p class="form-status" id="form-status" role="status"></p>
-      </form>
-      <aside class="kit" aria-labelledby="kit-title">
-        <h3 id="kit-title">Your starting kit</h3>
-        <ul id="kit" aria-live="polite"></ul>
-        <p>A rough starting point. We confirm the final list after seeing your home.</p>
-      </aside>
     </section>
 
     <!-- ============ Questions ============ -->
@@ -512,7 +565,7 @@
 
   <footer class="site-footer">
     <div class="site-footer__top">
-      <p class="site-footer__line">Ready for a home that just stays connected?</p>
+      <p class="site-footer__line">Smart homes, wired properly.</p>
       <a class="button button--light" href="#plan">Plan my home</a>
     </div>
     <div class="site-footer__contact">
@@ -521,7 +574,17 @@
       <a data-site-link="phone" hidden></a>
       <span data-site="area" hidden></span>
     </div>
+    <nav class="site-footer__pages" aria-label="Services in detail">
+      <a href="wifi-installation.html">Wi-Fi installation</a>
+      <a href="security-cameras.html">Security cameras</a>
+      <a href="sheds-and-acreage.html">Sheds and acreage</a>
+    </nav>
     <p class="site-footer__legal">© <span id="year">2026</span> <span data-site="name">Steadyblue</span>. An independent installer, not affiliated with or endorsed by Ubiquiti Inc. Ubiquiti, UniFi and UniFi Protect are trademarks of Ubiquiti Inc. Other product names belong to their owners.</p>
   </footer>
+
+  <div class="plan-bar">
+    <p><strong id="plan-bar-count">Nothing chosen yet</strong><span id="plan-bar-list"></span></p>
+    <a class="button button--small" href="#plan">Plan my home</a>
+  </div>
 </body>
 </html>

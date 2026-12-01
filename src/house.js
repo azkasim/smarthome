@@ -19,26 +19,30 @@ const FLOOR = 3; // height of one storey
 const WALL = 2.82; // wall height inside a storey
 const TRAY_Y = 2.6; // cable tray height inside the house
 
-// One camera position per scroll step.
-// 0 overview, 1 rack, 2 Wi-Fi, 3 cameras, 4 media, 5 workshop, 6 scenes
-const SHOTS = [
-  { target: V(1.3, 3.2, 0.6), hw: 12.4, hh: 6.4, azimuth: 26, elevation: 19, lift: 1.5 },
-  { target: V(-3.55, 1.55, -1.6), hw: 2.4, hh: 2.05, azimuth: 27, elevation: 15, lift: 1.9 },
-  { target: V(-1.4, 3.55, -0.8), hw: 5.6, hh: 5.3, azimuth: 15, elevation: 15, lift: 1.3 },
-  { target: V(1.2, 2.0, 2.2), hw: 12.0, hh: 5.6, azimuth: 6, elevation: 30, lift: 0 },
-  { target: V(1.85, 2.5, -1.2), hw: 3.7, hh: 3.3, azimuth: 14, elevation: 13, lift: 1.1 },
-  { target: V(7.6, 1.9, -0.3), hw: 4.9, hh: 3.5, azimuth: 40, elevation: 24, lift: 0 },
-  { target: V(1.3, 3.2, 0.6), hw: 12.6, hh: 6.6, azimuth: 23, elevation: 16, lift: 1.3 },
-];
-export const STEP_COUNT = SHOTS.length;
+// One camera position per scroll step, named to match data-key in index.html.
+// The page decides the order.
+const SHOTS = {
+  home: { target: V(1.3, 3.2, 0.6), hw: 12.4, hh: 6.4, azimuth: 26, elevation: 19, lift: 1.5 },
+  rack: { target: V(-3.55, 1.55, -1.6), hw: 2.4, hh: 2.05, azimuth: 27, elevation: 15, lift: 1.9 },
+  wifi: { target: V(-1.4, 3.55, -0.8), hw: 5.6, hh: 5.3, azimuth: 15, elevation: 15, lift: 1.3 },
+  cameras: { target: V(1.2, 2.0, 2.2), hw: 12.0, hh: 5.6, azimuth: 6, elevation: 30, lift: 0 },
+  media: { target: V(1.85, 2.5, -1.2), hw: 3.7, hh: 3.3, azimuth: 14, elevation: 13, lift: 1.1 },
+  workshop: { target: V(7.6, 1.9, -0.3), hw: 4.9, hh: 3.5, azimuth: 40, elevation: 24, lift: 0 },
+  scenes: { target: V(1.3, 3.2, 0.6), hw: 12.6, hh: 6.6, azimuth: 23, elevation: 16, lift: 1.3 },
+};
 
 // How strongly each cable family glows in each step.
 const CABLE_LEVELS = {
-  wifi: [0.8, 1, 1, 0.1, 0.1, 0.1, 0.5],
-  cam: [0.8, 1, 0.1, 1, 0.1, 0.1, 0.5],
-  media: [0.8, 1, 0.1, 0.1, 1, 0.1, 0.5],
-  link: [0.8, 1, 0.1, 0.1, 0.1, 1, 0.5],
+  home: { wifi: 0.8, cam: 0.8, media: 0.8, link: 0.8 },
+  rack: { wifi: 1, cam: 1, media: 1, link: 1 },
+  wifi: { wifi: 1, cam: 0.1, media: 0.1, link: 0.1 },
+  cameras: { wifi: 0.1, cam: 1, media: 0.1, link: 0.1 },
+  media: { wifi: 0.1, cam: 0.1, media: 1, link: 0.1 },
+  workshop: { wifi: 0.1, cam: 0.1, media: 0.1, link: 1 },
+  scenes: { wifi: 0.5, cam: 0.5, media: 0.5, link: 0.5 },
 };
+
+const INTRO_SECONDS = 1.6;
 
 // Targets for everything a scene can change.
 const BASE_STATE = { blinds: 0, kitchen: 0, living: 0, bedroom: 0, porch: 0, bias: 0, tv: 0.55, dusk: 0, armed: 0 };
@@ -141,8 +145,8 @@ function bentPath(points, radius = 0.12) {
   return path;
 }
 
-export function createHouse(canvas, { reducedMotion = false } = {}) {
-  const renderer = makeRenderer(canvas, { shadows: true });
+export function createHouse(canvas, { reducedMotion = false, steps = Object.keys(SHOTS), followRate = 9 } = {}) {
+  const renderer = makeRenderer(canvas, { shadows: true, maxPixelRatio: 1.5 });
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
   const scene = new THREE.Scene();
@@ -868,19 +872,19 @@ export function createHouse(canvas, { reducedMotion = false } = {}) {
   const tmpA = V(0, 0, 0);
   const tmpB = V(0, 0, 0);
   const anchors = [
-    { step: 1, text: 'Network rack', at: () => rack.localToWorld(V(0.3, 2.02, 0.4)) },
-    { step: 1, text: 'Cable tray', at: () => ground.localToWorld(V(-2.2, TRAY_Y + 0.04, -2.52)) },
-    { step: 1, text: 'Battery backup', at: () => rack.localToWorld(V(0.4, 0.42, 0.36)) },
-    { step: 2, text: 'Office', at: () => apOffice.localToWorld(V(0, 0.32, 0.1)) },
-    { step: 2, text: 'Bedroom', at: () => apBed.localToWorld(V(0, 0.32, 0.1)) },
-    { step: 2, text: 'Living area', at: () => apLiving.localToWorld(V(0, 0.32, 0.1)) },
-    { step: 3, text: 'Vehicle', at: () => car.localToWorld(V(0, 1.55, 0)) },
-    { step: 3, text: 'Person', at: () => person.localToWorld(V(0, 2.0, 0)), follow: true },
-    { step: 3, text: 'Doorbell', at: () => doorbell.localToWorld(V(0, 0.3, 0.2)) },
-    { step: 4, text: 'Living room TV', at: () => ground.localToWorld(V(1.7, 2.13, -2.5)) },
-    { step: 4, text: 'Tablet in bed', at: () => tablet.localToWorld(V(0, 0.32, 0)) },
+    { step: 'rack', text: 'Network rack', at: () => rack.localToWorld(V(0.3, 2.02, 0.4)) },
+    { step: 'rack', text: 'Cable tray', at: () => ground.localToWorld(V(-2.2, TRAY_Y + 0.04, -2.52)) },
+    { step: 'rack', text: 'Battery backup', at: () => rack.localToWorld(V(0.4, 0.42, 0.36)) },
+    { step: 'wifi', text: 'Office', at: () => apOffice.localToWorld(V(0, 0.32, 0.1)) },
+    { step: 'wifi', text: 'Bedroom', at: () => apBed.localToWorld(V(0, 0.32, 0.1)) },
+    { step: 'wifi', text: 'Living area', at: () => apLiving.localToWorld(V(0, 0.32, 0.1)) },
+    { step: 'cameras', text: 'Vehicle', at: () => car.localToWorld(V(0, 1.55, 0)) },
+    { step: 'cameras', text: 'Person', at: () => person.localToWorld(V(0, 2.0, 0)), follow: true },
+    { step: 'cameras', text: 'Doorbell', at: () => doorbell.localToWorld(V(0, 0.3, 0.2)) },
+    { step: 'media', text: 'Living room TV', at: () => ground.localToWorld(V(1.7, 2.13, -2.5)) },
+    { step: 'media', text: 'Tablet in bed', at: () => tablet.localToWorld(V(0, 0.32, 0)) },
     {
-      step: 5,
+      step: 'workshop',
       text: 'Wireless bridge',
       at: () => {
         dishHouse.group.getWorldPosition(tmpA);
@@ -888,8 +892,8 @@ export function createHouse(canvas, { reducedMotion = false } = {}) {
         return tmpA.clone().lerp(tmpB, 0.5).add(V(0, 0.15, 0));
       },
     },
-    { step: 5, text: 'Sealed switch box', at: () => enclosure.localToWorld(V(0, 0.42, 0.1)) },
-    { step: 5, text: 'Workshop Wi-Fi', at: () => apWorkshop.localToWorld(V(0, 0.28, 0.1)) },
+    { step: 'workshop', text: 'Sealed switch box', at: () => enclosure.localToWorld(V(0, 0.42, 0.1)) },
+    { step: 'workshop', text: 'Workshop Wi-Fi', at: () => apWorkshop.localToWorld(V(0, 0.28, 0.1)) },
   ].map((a) => ({ ...a, x: 0, y: 0, opacity: 0 }));
 
   // ---------- walking ----------
@@ -935,6 +939,7 @@ export function createHouse(canvas, { reducedMotion = false } = {}) {
   let area = { x: 0, y: 0, w: 1, h: 1 };
   let progress = 0;
   let intro = reducedMotion ? 1 : 0;
+  let introStart = null;
   let first = true;
   let filmClock = 0;
   let lastFilm = -1;
@@ -955,30 +960,58 @@ export function createHouse(canvas, { reducedMotion = false } = {}) {
     }
   }
 
+  // Slower machines trade detail for smooth movement: first the soft contact
+  // shading goes, then resolution.
+  let slowTime = 0;
+  let slowFrames = 0;
+  function watchSpeed(dt) {
+    if (intro < 1 || (!composer && renderer.getPixelRatio() <= 1)) return;
+    slowTime += dt;
+    if (++slowFrames < 90) return;
+    const mean = slowTime / slowFrames;
+    slowTime = 0;
+    slowFrames = 0;
+    if (mean < 0.024) return;
+    if (composer) {
+      composer.dispose();
+      composer = null;
+    } else {
+      renderer.setPixelRatio(1);
+      renderer.setSize(viewport.width, viewport.height, false);
+    }
+  }
+
+  const weightAt = (key) => clamp(1 - Math.abs(progress - steps.indexOf(key)));
+
   function render(time, dt, targetProgress) {
+    watchSpeed(dt);
     const motion = reducedMotion ? 0 : 1;
     const t = time * motion;
     if (first) {
       progress = targetProgress;
       if (targetProgress > 0.3) intro = 1;
     }
-    progress = reducedMotion ? targetProgress : damp(progress, targetProgress, 6, dt);
-    intro = Math.min(1, intro + dt / 2.6);
+    progress = reducedMotion ? targetProgress : damp(progress, targetProgress, followRate, dt);
+    // Timed by the clock, so a slow device still finishes building on schedule.
+    // The first frame is excluded because it spends its time compiling shaders.
+    if (!first && intro < 1) {
+      introStart ??= time;
+      intro = clamp((time - introStart) / INTRO_SECONDS);
+    }
 
-    const last = SHOTS.length - 1;
+    const last = steps.length - 1;
     const i = Math.floor(clamp(progress, 0, last));
     const j = Math.min(i + 1, last);
     const f = clamp(progress - i);
-    const A = SHOTS[i];
-    const B = SHOTS[j];
+    const A = SHOTS[steps[i]];
+    const B = SHOTS[steps[j]];
     shot.target.lerpVectors(A.target, B.target, f);
     for (const k of ['hw', 'hh', 'azimuth', 'elevation', 'lift']) shot[k] = lerp(A[k], B[k], f);
-    const weight = (step) => clamp(1 - Math.abs(progress - step));
-    const wWifi = smooth(weight(2));
-    const wCam = smooth(weight(3));
-    const wMedia = smooth(weight(4));
-    const wLink = smooth(weight(5));
-    const wScene = smooth(weight(6));
+    const wWifi = smooth(weightAt('wifi'));
+    const wCam = smooth(weightAt('cameras'));
+    const wMedia = smooth(weightAt('media'));
+    const wLink = smooth(weightAt('workshop'));
+    const wScene = smooth(weightAt('scenes'));
 
     const chosen = SCENES[sceneName];
     for (const key of Object.keys(BASE_STATE)) {
@@ -1004,7 +1037,7 @@ export function createHouse(canvas, { reducedMotion = false } = {}) {
     roof.visible = intro > 0.28;
 
     walk(dt);
-    const presence = 1 - Math.max(weight(1), weight(2), weight(4));
+    const presence = 1 - Math.max(weightAt('rack'), weightAt('wifi'), weightAt('media'));
     person.scale.setScalar(Math.max(0.001, presence));
     person.visible = presence > 0.02;
     world.updateMatrixWorld(true);
@@ -1020,8 +1053,7 @@ export function createHouse(canvas, { reducedMotion = false } = {}) {
     guideMaterial.opacity = clamp(shot.lift / 1.2) * 0.9 * clamp((intro - 0.7) / 0.3);
 
     cables.forEach(({ material, layer }) => {
-      const levels = CABLE_LEVELS[layer];
-      material.uniforms.uActive.value = lerp(levels[i], levels[j], f);
+      material.uniforms.uActive.value = lerp(CABLE_LEVELS[steps[i]][layer], CABLE_LEVELS[steps[j]][layer], f);
       material.uniforms.uTime.value = t;
       material.uniforms.uReveal.value = reveal;
     });
@@ -1081,7 +1113,7 @@ export function createHouse(canvas, { reducedMotion = false } = {}) {
       m.quaternion.setFromUnitVectors(up, tmpB.clone().sub(tmpA).normalize());
       m.scale.set(1, Math.max(0.01, span - 0.5), 1);
     });
-    const linkLevel = 0.35 + 0.65 * Math.max(wLink, weight(0) * 0.4);
+    const linkLevel = 0.35 + 0.65 * Math.max(wLink, weightAt('home') * 0.4);
     beam.material.uniforms.uOpacity.value = linkLevel * clamp((intro - 0.7) / 0.3);
     beam.material.uniforms.uTime.value = t;
     beam.material.uniforms.uLength.value = span;
@@ -1132,7 +1164,7 @@ export function createHouse(canvas, { reducedMotion = false } = {}) {
     else renderer.render(scene, camera);
 
     anchors.forEach((anchor) => {
-      anchor.opacity = clamp((weight(anchor.step) - 0.65) / 0.35) * (anchor.follow ? presence * anyTracking : 1);
+      anchor.opacity = clamp((weightAt(anchor.step) - 0.65) / 0.35) * (anchor.follow ? presence * anyTracking : 1);
       if (anchor.opacity <= 0) return;
       projected.copy(anchor.at()).project(camera);
       anchor.x = (projected.x * 0.5 + 0.5) * viewport.width;
@@ -1149,6 +1181,9 @@ export function createHouse(canvas, { reducedMotion = false } = {}) {
     render,
     setArea(nextArea) {
       area = nextArea;
+    },
+    skipIntro() {
+      intro = 1;
     },
     setScene(name) {
       if (SCENES[name]) sceneName = name;

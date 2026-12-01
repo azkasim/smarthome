@@ -3,36 +3,49 @@ import { createRack } from './rack.js';
 import Lenis from 'lenis';
 import { initPage } from './ui.js';
 import { initCoverage } from './coverage.js';
-import { clamp, smooth } from './lib.js';
+import { initExplorer } from './diagrams.js';
+import { clamp, smooth, track } from './lib.js';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const root = document.documentElement;
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 
-initPage({ reducedMotion });
-initCoverage($('#coverage'), { reducedMotion });
+const plan = initPage({ reducedMotion });
+initExplorer($('.explorer'));
 
 // Eased wheel scrolling. Touch scrolling stays native.
 const lenis = !reducedMotion && window.SITE?.smoothScroll !== false
-  ? new Lenis({ autoRaf: false, lerp: 0.12, anchors: { offset: -72 } })
+  ? new Lenis({ autoRaf: false, lerp: 0.14, anchors: true })
   : null;
+
+/** Run something once, shortly before an element scrolls into view. */
+function whenNear(element, run, rootMargin = '600px') {
+  new IntersectionObserver(([entry], observer) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    run();
+  }, { rootMargin }).observe(element);
+}
 
 // ---------- house tour ----------
 const tour = $('.tour');
 const stage = $('.tour__stage');
 const steps = $$('.step');
+const stepKeys = steps.map((step) => step.dataset.key);
 const layerButtons = $$('.layers button');
 const duskPanel = $('.tour__dusk');
 const fadePanel = $('.tour__fade');
 const labelLayer = $('.tour__labels');
+const scenesAt = stepKeys.indexOf('scenes');
 
 let house = null;
 let labels = [];
 let currentStep = -1;
 
 try {
-  house = createHouse($('#house'), { reducedMotion });
+  // When the camera already trails a smoothed scroll, it only needs a light follow.
+  house = createHouse($('#house'), { reducedMotion, steps: stepKeys, followRate: lenis ? 14 : 9 });
   labels = house.anchors.map((anchor) => {
     const el = document.createElement('span');
     el.className = 'callout';
@@ -47,16 +60,22 @@ try {
 }
 
 // On narrow screens the text sits under the house, so measure how much of each
-// step's screen is left above the words.
+// step's screen is left above the words. Positions are measured once per layout
+// change rather than on every frame.
 let views = [];
+let centres = [];
 let currentView = 0;
 
-function measureViews() {
+function measureSteps() {
   const h = stage.clientHeight;
+  centres = steps.map((step) => {
+    const rect = step.getBoundingClientRect();
+    return rect.top + window.scrollY + rect.height / 2;
+  });
   views = steps.map((step, i) => {
     const words = step.querySelector(i === 0 ? 'h1' : '.step__body');
     const free = words.getBoundingClientRect().top - step.getBoundingClientRect().top;
-    return clamp(free / h - 0.015, 0.36, 0.68);
+    return clamp(free / h - 0.015, 0.34, 0.68);
   });
 }
 
@@ -71,43 +90,64 @@ function houseArea(progress) {
     currentView = view;
     stage.style.setProperty('--view', `${(view * 100).toFixed(2)}%`);
   }
-  return { x: 0, y: 62, w, h: Math.max(160, h * view - 62) };
+  return { x: 0, y: 62, w, h: Math.max(150, h * view - 84) };
 }
 
 function sizeHouse() {
   if (!house) return;
-  measureViews();
+  measureSteps();
   house.resize(stage.clientWidth, stage.clientHeight, houseArea(tourProgress()));
 }
 
 /** Which step is at the middle of the screen, including the fraction between two. */
 function tourProgress() {
-  const middle = window.innerHeight / 2;
-  const centres = steps.map((step) => {
-    const rect = step.getBoundingClientRect();
-    return rect.top + rect.height / 2;
-  });
+  const middle = window.scrollY + window.innerHeight / 2;
   if (middle <= centres[0]) return 0;
   for (let i = 0; i < centres.length - 1; i++) {
     if (middle < centres[i + 1]) {
       const fraction = (middle - centres[i]) / (centres[i + 1] - centres[i]);
-      // Rest on each step for a moment before moving to the next.
-      return i + smooth(clamp((fraction - 0.16) / 0.68));
+      // Rest briefly on each step before moving to the next.
+      return i + smooth(clamp((fraction - 0.1) / 0.8));
     }
   }
   return centres.length - 1;
 }
 
-layerButtons.forEach((button) => {
-  button.addEventListener('click', () => {
-    const step = steps[Number(button.dataset.step)];
-    if (lenis) lenis.scrollTo(step, { offset: (step.offsetHeight - window.innerHeight) / 2 });
-    else step.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
+function goToStep(key) {
+  const step = steps[stepKeys.indexOf(key)];
+  if (!step) return;
+  if (lenis) lenis.scrollTo(step, { offset: (step.offsetHeight - window.innerHeight) / 2 });
+  else step.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
+}
+
+layerButtons.forEach((button) => button.addEventListener('click', () => goToStep(button.dataset.step)));
+
+// "What bugs you at home?" Pick a problem, add the fix to the plan, then show it.
+$$('[data-problem]').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    track('problem-chosen');
+    chip.classList.add('is-chosen');
+    plan.setService(chip.dataset.problem, true, chip);
+    const demo = chip.dataset.demo;
+    if (demo.startsWith('#')) {
+      const target = $(demo);
+      if (lenis) lenis.scrollTo(target);
+      else target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+    } else {
+      goToStep(demo);
+    }
+    if (chip.dataset.highlight) {
+      const el = $(chip.dataset.highlight);
+      el.classList.remove('is-called');
+      void el.offsetWidth; // restart the highlight
+      el.classList.add('is-called');
+    }
   });
 });
 
 $$('[data-scene]').forEach((button) => {
   button.addEventListener('click', () => {
+    track('scene-tapped');
     house?.setScene(button.dataset.scene);
     $$('[data-scene]').forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
     $('#scene-note').textContent = button.dataset.note;
@@ -119,14 +159,20 @@ window.addEventListener('pointermove', (event) => {
   house?.setPointer((event.clientX / window.innerWidth) * 2 - 1, (event.clientY / window.innerHeight) * 2 - 1);
 }, { passive: true });
 
+// ---------- Wi-Fi map ----------
+const coverage = $('#coverage');
+whenNear(coverage, () => initCoverage(coverage, { reducedMotion }));
+
 // ---------- rack ----------
 const rackCanvas = $('#rack-canvas');
 const unitButtons = $$('[data-unit]');
 let rack = null;
 let selectedUnit = 'gateway';
+let rackArrived = false;
 
 function selectUnit(id) {
   selectedUnit = id;
+  rackArrived = true;
   rack?.select(id);
   unitButtons.forEach((button) => {
     const active = button.dataset.unit === id;
@@ -140,6 +186,21 @@ function sizeRack() {
   rack?.resize(rackCanvas.clientWidth, rackCanvas.clientHeight);
 }
 
+/** The first part slides out once the rack is on screen, so the movement is seen. */
+function presentRack() {
+  setTimeout(() => {
+    rack?.select(selectedUnit);
+    rack?.nudge();
+  }, 250);
+}
+
+new IntersectionObserver(([entry], observer) => {
+  if (!entry.isIntersecting) return;
+  observer.disconnect();
+  rackArrived = true;
+  presentRack();
+}, { threshold: 0.45 }).observe(rackCanvas);
+
 async function startRack() {
   // Panel lettering is painted onto textures, so the font has to be ready first.
   try {
@@ -149,13 +210,15 @@ async function startRack() {
   }
   try {
     rack = createRack(rackCanvas, { reducedMotion, onPick: selectUnit });
-    rack.select(selectedUnit);
     sizeRack();
+    new ResizeObserver(sizeRack).observe(rackCanvas);
+    if (rackArrived) presentRack();
   } catch (error) {
     console.warn('3D rack unavailable:', error);
     $('.rack').classList.add('rack--flat');
   }
 }
+whenNear(rackCanvas, startRack);
 
 // ---------- render loop ----------
 const visible = new Set();
@@ -169,6 +232,7 @@ observer.observe(tour);
 observer.observe(rackCanvas);
 
 let last = performance.now();
+let frames = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
@@ -176,12 +240,15 @@ function frame(now) {
   const time = now / 1000;
 
   if (house && visible.has(tour)) {
+    // If loading was slow, the still picture is already up: go straight to the finished house.
+    if (frames === 0 && now > 900) house.skipIntro();
     const progress = tourProgress();
     house.setArea(houseArea(progress));
     const { dusk, anchors } = house.render(time, dt, progress);
+    if (++frames === 2) root.classList.add('house-ready');
     duskPanel.style.opacity = clamp(dusk * 1.15).toFixed(3);
-    // The white wash behind the text lifts on the last step so the evening panel stays crisp.
-    fadePanel.style.opacity = stage.clientWidth > 900 ? clamp(Math.min(0.4 + progress, steps.length - 1 - progress)).toFixed(3) : '1';
+    // The white wash behind the text lifts on the scenes step so the evening panel stays crisp.
+    fadePanel.style.opacity = stage.clientWidth > 900 ? clamp(Math.min(0.4 + progress, Math.abs(progress - scenesAt))).toFixed(3) : '1';
     anchors.forEach((anchor, i) => {
       const el = labels[i];
       el.style.opacity = anchor.opacity.toFixed(3);
@@ -191,8 +258,7 @@ function frame(now) {
     if (step !== currentStep) {
       currentStep = step;
       layerButtons.forEach((button) => {
-        const active = Number(button.dataset.step) === step;
-        if (active) button.setAttribute('aria-current', 'step');
+        if (button.dataset.step === stepKeys[step]) button.setAttribute('aria-current', 'step');
         else button.removeAttribute('aria-current');
       });
     }
@@ -202,8 +268,8 @@ function frame(now) {
 }
 
 new ResizeObserver(sizeHouse).observe(stage);
-new ResizeObserver(sizeRack).observe(rackCanvas);
+// Text can change a step's height; re-measure without resizing the canvas.
+new ResizeObserver(() => { if (house) measureSteps(); }).observe(tour);
 sizeHouse();
 document.fonts.ready.then(sizeHouse);
-startRack();
 requestAnimationFrame(frame);

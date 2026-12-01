@@ -19,14 +19,17 @@ export const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 /** Frame-rate independent smoothing toward a target value. */
 export const damp = (current, target, rate, dt) => lerp(current, target, 1 - Math.exp(-rate * dt));
 
-export function makeRenderer(canvas, { shadows = false } = {}) {
+/** Records a visitor action. Does nothing unless analytics is set up in config.js. */
+export const track = (name) => window.trackEvent?.(name);
+
+export function makeRenderer(canvas, { shadows = false, maxPixelRatio = 2 } = {}) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: true,
     alpha: true,
     powerPreference: 'high-performance',
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
   renderer.setClearColor(0x000000, 0);
   if (shadows) {
     renderer.shadowMap.enabled = true;

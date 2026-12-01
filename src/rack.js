@@ -285,7 +285,9 @@ export function createRack(canvas, { reducedMotion = false, onPick = () => {} } 
   });
 
   // ---------- interaction ----------
-  let selected = 'gateway';
+  let selected = null; // chosen once the rack is on screen, so the slide is seen
+  let nudgeLeft = 0; // a short turn that shows the rack can be dragged
+  const NUDGE = 1.4;
   let hovered = null;
   let yaw = -0.42;
   let yawTarget = -0.42;
@@ -351,7 +353,10 @@ export function createRack(canvas, { reducedMotion = false, onPick = () => {} } 
     const snap = first || reducedMotion;
     const sway = userTurned || reducedMotion ? 0 : Math.sin(t * 0.35) * 0.1;
     yaw = snap ? yawTarget : damp(yaw, yawTarget + sway, 6, dt);
-    rack.rotation.y = yaw;
+    nudgeLeft = Math.max(0, nudgeLeft - dt);
+    const passed = 1 - nudgeLeft / NUDGE;
+    const wiggle = nudgeLeft && !userTurned ? Math.sin(passed * Math.PI * 2) * Math.sin(passed * Math.PI) * 0.22 : 0;
+    rack.rotation.y = yaw + wiggle;
 
     units.forEach((unit) => {
       const isSelected = unit.id === selected;
@@ -391,6 +396,9 @@ export function createRack(canvas, { reducedMotion = false, onPick = () => {} } 
     render,
     select(id) {
       selected = id;
+    },
+    nudge() {
+      if (!reducedMotion) nudgeLeft = NUDGE;
     },
   };
 }

@@ -3,7 +3,7 @@
 // distance loss plus a loss for every wall the signal passes through.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { COLOR, clamp, damp, makeRenderer, frameCamera, box, standard } from './lib.js';
+import { COLOR, clamp, damp, easeOut, makeRenderer, frameCamera, box, standard, track } from './lib.js';
 
 const PLAN = { w: 16, h: 12.5 }; // metres, including the patio
 const RES = 0.1;
@@ -11,6 +11,13 @@ const GX = Math.round(PLAN.w / RES);
 const GY = Math.round(PLAN.h / RES);
 const FALLOFF = 2.7;
 const PUCK_Y = 0.55;
+
+// A change of setup: each point drops into place, then its signal spreads out.
+const DROP = 0.35; // seconds for a point to land
+const STAGGER = 0.3; // seconds between points
+const SPREAD = 1.1; // seconds for one signal to cross the plan
+const REACH = 21; // metres, further than any corner of the plan
+const startsAt = (i) => i * STAGGER + DROP;
 
 const ROOMS = [
   { name: 'Living room', x: 0, y: 0, w: 7, h: 5.5 },
@@ -143,7 +150,8 @@ function fieldFor(devices, out) {
 const floorFragment = /* glsl */ `
   uniform sampler2D uField;
   uniform sampler2D uPrev;
-  uniform float uMix;
+  uniform vec3 uOrigins[3]; // x, y on the plan and the radius reached so far
+  uniform float uReveal;
   uniform vec3 uColors[6];
   uniform float uStops[6];
   varying vec2 vUv;
@@ -161,13 +169,25 @@ const floorFragment = /* glsl */ `
   void main() {
     vec4 a = texture2D(uPrev, vUv);
     vec4 b = texture2D(uField, vUv);
-    float v = mix(a.r, b.r, uMix);
+    // The new field is uncovered in a growing circle around each Wi-Fi point.
+    vec2 p = vec2(vUv.x * 16.0, (1.0 - vUv.y) * 12.5);
+    float shown = uReveal;
+    float front = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float radius = uOrigins[i].z;
+      if (radius <= 0.0) continue;
+      float d = distance(p, uOrigins[i].xy);
+      shown = max(shown, 1.0 - smoothstep(radius - 0.9, radius, d));
+      front = max(front, (1.0 - smoothstep(0.0, 0.35, abs(d - radius + 0.35))) * (1.0 - radius / 21.0));
+    }
+    float v = mix(a.r, b.r, shown);
     float m = b.a;
     float r = v * 60.0 - 95.0;
     vec3 c = ramp(r);
     float lines = max(contour(r, -62.0), max(contour(r, -70.0), contour(r, -78.0)));
     vec3 lineColour = r > -74.0 ? vec3(1.0) : uColors[3];
     c = mix(c, lineColour, lines * 0.6);
+    c = mix(c, vec3(0.72, 0.84, 1.0), front * (1.0 - uReveal) * 0.85);
     gl_FragColor = vec4(c, smoothstep(0.35, 0.65, m));
     #include <colorspace_fragment>
   }
@@ -190,7 +210,7 @@ export function initCoverage(root, { reducedMotion = false } = {}) {
   let layout = 'router';
   let statuses = [];
 
-  // Two field textures so a layout change can fade from one to the other.
+  // Two field textures so a layout change can spread from one to the other.
   const fields = [0, 1].map(() => {
     const data = new Uint8Array(GX * GY * 4);
     const texture = new THREE.DataTexture(data, GX, GY, THREE.RGBAFormat, THREE.UnsignedByteType);
@@ -250,7 +270,8 @@ export function initCoverage(root, { reducedMotion = false } = {}) {
       uniforms: {
         uField: { value: fields[0].texture },
         uPrev: { value: fields[1].texture },
-        uMix: { value: 1 },
+        uOrigins: { value: [0, 1, 2].map(() => new THREE.Vector3()) },
+        uReveal: { value: 1 },
         uColors: { value: STOP_COLOURS.map((c) => new THREE.Color(c)) },
         uStops: { value: STOPS },
       },
@@ -410,19 +431,58 @@ export function initCoverage(root, { reducedMotion = false } = {}) {
   });
 
   // ---------- simulation ----------
-  let mix = 1;
-  let mixStart = 0;
+  const live = root.querySelector('#coverage-live');
+  const rows = ROOMS.map((room) => {
+    const li = document.createElement('li');
+    li.innerHTML = '<span class="room-dot" aria-hidden="true"></span><span class="room-name"></span><span class="room-level"></span>';
+    li.querySelector('.room-name').textContent = room.name;
+    return li;
+  });
+  list.replaceChildren(...rows);
 
-  function compute({ fade = false } = {}) {
+  let revealStart = null; // null when nothing is moving
+  let timers = [];
+
+  const countText = () => {
+    const covered = statuses.filter((key) => key === 'strong' || key === 'good').length;
+    return `Strong or good signal in ${covered} of ${ROOMS.length} areas.`;
+  };
+
+  function showRoom(i, l, { flash = false } = {}) {
+    statuses[i] = l.key;
+    tags[i].lastChild.textContent = l.label;
+    tags[i].dataset.level = l.key;
+    rows[i].firstChild.className = `room-dot room-dot--${l.key}`;
+    rows[i].lastChild.textContent = l.label;
+    if (flash) rows[i].classList.add('is-updated');
+    summary.textContent = countText();
+  }
+
+  function finishReveal() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    revealStart = null;
+    root.classList.remove('is-revealing');
+    if (!three) return;
+    three.floorMaterial.uniforms.uReveal.value = 1;
+    three.floorMaterial.uniforms.uOrigins.value.forEach((origin) => origin.set(0, 0, 0));
+    deviceMeshes.forEach(({ group }) => { group.position.y = PUCK_Y; });
+  }
+
+  /** When a spreading signal first reaches a spot, in seconds from the start. */
+  const arrivesAt = (devices, x, y) => Math.min(...devices.map((d, i) => {
+    const share = clamp(Math.hypot(x - d.x, y - d.y) / REACH);
+    return startsAt(i) + (1 - Math.cbrt(1 - share)) * SPREAD; // inverse of easeOut
+  }));
+
+  function compute({ animate = false } = {}) {
     const devices = layouts[layout];
-    if (fade) {
-      current = 1 - current;
-      mix = reducedMotion ? 1 : 0;
-      mixStart = performance.now();
-    }
+    const moving = animate && !reducedMotion && Boolean(three);
+    finishReveal();
+    if (animate) current = 1 - current;
     fieldFor(devices, fields[current].data);
     fields[current].texture.needsUpdate = true;
-    if (!fade) {
+    if (!animate) {
       fields[1 - current].data.set(fields[current].data);
       fields[1 - current].texture.needsUpdate = true;
     }
@@ -430,21 +490,38 @@ export function initCoverage(root, { reducedMotion = false } = {}) {
       three.floorMaterial.uniforms.uField.value = fields[current].texture;
       three.floorMaterial.uniforms.uPrev.value = fields[1 - current].texture;
     }
-    statuses = ROOMS.map((room) => ({ room, level: level(roomSignal(devices, room)) }));
-    statuses.forEach(({ level: l }, i) => {
-      tags[i].lastChild.textContent = l.label;
-      tags[i].dataset.level = l.key;
+    const results = ROOMS.map((room) => level(roomSignal(devices, room)));
+    if (!moving) {
+      results.forEach((l, i) => showRoom(i, l));
+      live.textContent = countText();
+      if (!three) drawFlat();
+      return;
+    }
+    revealStart = performance.now();
+    root.classList.add('is-revealing');
+    three.floorMaterial.uniforms.uReveal.value = 0;
+    deviceMeshes.forEach(({ group }) => { group.position.y = PUCK_Y + 4; });
+    // Each room's reading changes as the signal reaches it.
+    timers = results.map((l, i) => {
+      rows[i].classList.remove('is-updated');
+      const room = ROOMS[i];
+      return setTimeout(() => showRoom(i, l, { flash: true }), arrivesAt(devices, room.x + room.w / 2, room.y + room.h / 2) * 1000);
     });
-    list.replaceChildren(...statuses.map(({ room, level: l }) => {
-      const li = document.createElement('li');
-      li.innerHTML = `<span class="room-dot room-dot--${l.key}" aria-hidden="true"></span><span class="room-name"></span><span class="room-level"></span>`;
-      li.querySelector('.room-name').textContent = room.name;
-      li.querySelector('.room-level').textContent = l.label;
-      return li;
-    }));
-    const covered = statuses.filter((s) => s.level.key === 'strong' || s.level.key === 'good').length;
-    summary.textContent = `Strong or good signal in ${covered} of ${ROOMS.length} areas.`;
-    if (!three) drawFlat();
+    timers.push(setTimeout(() => {
+      finishReveal();
+      live.textContent = countText();
+    }, (startsAt(devices.length - 1) + SPREAD) * 1000 + 50));
+  }
+
+  /** Drop the points in and grow their signal circles. */
+  function animateReveal(now) {
+    if (revealStart === null) return;
+    const t = (now - revealStart) / 1000;
+    const origins = three.floorMaterial.uniforms.uOrigins.value;
+    layouts[layout].forEach((device, i) => {
+      deviceMeshes[i].group.position.y = PUCK_Y + 4 * (1 - easeOut(clamp((t - i * STAGGER) / DROP)));
+      origins[i].set(device.x, device.y, easeOut(clamp((t - startsAt(i)) / SPREAD)) * REACH);
+    });
   }
 
   let queued = false;
@@ -533,12 +610,7 @@ export function initCoverage(root, { reducedMotion = false } = {}) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     const t = reducedMotion ? 0 : now / 1000;
-    if (mix < 1) {
-      mix = clamp((now - mixStart) / 500);
-      three.floorMaterial.uniforms.uMix.value = mix * mix * (3 - 2 * mix);
-    } else {
-      three.floorMaterial.uniforms.uMix.value = 1;
-    }
+    animateReveal(now);
     if (!reducedMotion) {
       pointer.sx = damp(pointer.sx, pointer.x, 3, dt);
       pointer.sy = damp(pointer.sy, pointer.y, 3, dt);
@@ -552,8 +624,10 @@ export function initCoverage(root, { reducedMotion = false } = {}) {
       elevation: (narrow ? 62 : 54) - pointer.sy * 2,
     }, { width, height }, { x: 0, y: 0, w: width, h: height });
 
-    deviceMeshes.forEach(({ rings }, n) => {
+    deviceMeshes.forEach(({ group, rings }, n) => {
       rings.forEach((ring) => {
+        // Rings sit on the floor, so they wait until their point has landed.
+        ring.visible = group.position.y < PUCK_Y + 0.05;
         const phase = reducedMotion ? ring.userData.offset + 0.15 : (t * 0.35 + ring.userData.offset + n * 0.17) % 1;
         ring.scale.setScalar(0.35 + phase * (layout === 'router' ? 1.4 : 2.4));
         ring.material.opacity = Math.sin(phase * Math.PI) * 0.45;
@@ -563,8 +637,7 @@ export function initCoverage(root, { reducedMotion = false } = {}) {
 
     layouts[layout].forEach((device, i) => {
       projected.set(device.x, PUCK_Y, device.y).project(three.camera);
-      markers[i].style.left = `${(projected.x * 0.5 + 0.5) * 100}%`;
-      markers[i].style.top = `${(-projected.y * 0.5 + 0.5) * 100}%`;
+      markers[i].style.transform = `translate(${(projected.x * 0.5 + 0.5) * width}px, ${(-projected.y * 0.5 + 0.5) * height}px) translate(-50%, -50%)`;
     });
     ROOMS.forEach((room, i) => {
       projected.set(room.x + 0.3, 0.05, room.y + 0.35).project(three.camera);
@@ -572,14 +645,25 @@ export function initCoverage(root, { reducedMotion = false } = {}) {
     });
   }
 
+  // Once the map is properly in view, point at the other setup, one time.
+  const invite = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    invite.disconnect();
+    toggles.find((t) => t.dataset.layout !== layout)?.classList.add('is-inviting');
+  }, { threshold: 0.7 });
+  invite.observe(map);
+
   toggles.forEach((button) => {
     button.addEventListener('click', () => {
+      invite.disconnect();
+      toggles.forEach((t) => t.classList.remove('is-inviting'));
       if (button.dataset.layout === layout) return;
+      track('wifi-compare');
       layout = button.dataset.layout;
       toggles.forEach((t) => t.setAttribute('aria-pressed', String(t === button)));
       root.dataset.layout = layout;
       buildDevices();
-      compute({ fade: true });
+      compute({ animate: true });
     });
   });
 

@@ -1,7 +1,10 @@
-// Page behaviour that doesn't involve 3D: menu, business details, process line, quote form.
-import { clamp } from './lib.js';
+// Page behaviour that doesn't involve 3D: menu, business details, plan, prices, quote form.
+import { clamp, track } from './lib.js';
 
-const DEFAULTS = { name: 'Steadyblue', email: 'hello@example.com', phone: '', area: '', formEndpoint: '' };
+const DEFAULTS = {
+  name: 'Steadyblue', email: 'hello@example.com', phone: '', area: '', formEndpoint: '',
+  replyTime: '', walkthrough: '', currency: '$', prices: {}, photos: [], reviews: [], licences: [],
+};
 
 const SIZE = {
   apartment: { label: 'Apartment or townhouse', aps: [1, 2], ports: 8, cameras: [1, 2], rack: 'Small wall cabinet' },
@@ -10,14 +13,14 @@ const SIZE = {
   estate: { label: 'Large property with outbuildings', aps: [5, 8], ports: 48, cameras: [6, 10], rack: 'Full-height rack' },
 };
 
-const SERVICE_LABEL = {
-  network: 'Network and rack',
-  wifi: 'Whole-home Wi-Fi',
-  cameras: 'Security cameras',
-  media: 'Media server',
-  smart: 'Smart home control',
-  outbuilding: 'Workshop or shed',
-  homelab: 'Home lab',
+const SERVICES = {
+  network: { label: 'Network and rack', short: 'Network' },
+  wifi: { label: 'Whole-home Wi-Fi', short: 'Wi-Fi' },
+  cameras: { label: 'Security cameras', short: 'Cameras' },
+  media: { label: 'Media server', short: 'Media' },
+  smart: { label: 'Smart home control', short: 'Smart controls' },
+  outbuilding: { label: 'Workshop or shed', short: 'Shed' },
+  homelab: { label: 'Home lab', short: 'Home lab' },
 };
 
 function startingKit({ size, floors, services }) {
@@ -36,10 +39,31 @@ function startingKit({ size, floors, services }) {
   return kit;
 }
 
+/** A usable [low, high] pair, or null. Zeros mean "not filled in yet". */
+const validPrice = (pair) => (Array.isArray(pair) && pair[0] > 0 && pair[1] >= pair[0] ? pair : null);
+
+/** Adds up the chosen services. Anything without a price is named, never guessed. */
+function priceRange(prices, { size, services }) {
+  let low = 0;
+  let high = 0;
+  const unpriced = [];
+  services.forEach((service) => {
+    const pair = validPrice(prices?.[service]?.[size]);
+    if (!pair) {
+      unpriced.push(SERVICES[service].short);
+      return;
+    }
+    low += pair[0];
+    high += pair[1];
+  });
+  return high ? { low, high, unpriced } : null;
+}
+
 export function initPage({ reducedMotion }) {
   const site = { ...DEFAULTS, ...(window.SITE || {}) };
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => [...document.querySelectorAll(selector)];
+  const money = (value) => `${site.currency}${Math.round(value).toLocaleString()}`;
 
   // ---------- business details ----------
   $$('[data-site="name"]').forEach((el) => { el.textContent = site.name; });
@@ -53,11 +77,51 @@ export function initPage({ reducedMotion }) {
     el.href = `tel:${site.phone.replace(/[^+\d]/g, '')}`;
     el.textContent = site.phone;
   });
-  $$('[data-site="area"]').forEach((el) => {
-    el.hidden = !site.area;
-    el.textContent = `Serving ${site.area}`;
+  const optional = {
+    area: site.area ? `Serving ${site.area}` : '',
+    'area-phrase': site.area ? ` in ${site.area}` : '',
+    replyTime: site.replyTime,
+    walkthrough: site.walkthrough,
+  };
+  Object.entries(optional).forEach(([key, text]) => {
+    $$(`[data-site="${key}"]`).forEach((el) => {
+      el.hidden = !text;
+      el.textContent = text;
+    });
   });
+  $$('[data-currency]').forEach((el) => { el.textContent = site.currency; });
   $('#year').textContent = new Date().getFullYear();
+
+  // ---------- proof: only what config.js really contains ----------
+  const proof = $('#proof');
+  const make = (tag, text, className) => {
+    const el = document.createElement(tag);
+    if (text) el.textContent = text;
+    if (className) el.className = className;
+    return el;
+  };
+  const fill = (selector, items, build) => {
+    const list = proof.querySelector(selector);
+    list.hidden = !items.length;
+    list.replaceChildren(...items.map(build));
+  };
+  fill('.proof__photos', site.photos || [], ({ src, alt = '', caption }) => {
+    const li = make('li');
+    const figure = make('figure');
+    const img = make('img');
+    Object.assign(img, { src, alt, loading: 'lazy' });
+    figure.append(img);
+    if (caption) figure.append(make('figcaption', caption));
+    li.append(figure);
+    return li;
+  });
+  fill('.proof__reviews', site.reviews || [], ({ quote, name, place }) => {
+    const li = make('li');
+    li.append(make('blockquote', quote), make('p', [name, place].filter(Boolean).join(', ')));
+    return li;
+  });
+  fill('.proof__licences', site.licences || [], (line) => make('li', line));
+  proof.hidden = !['photos', 'reviews', 'licences'].some((key) => site[key]?.length);
 
   // ---------- header and menu ----------
   const header = $('.site-header');
@@ -75,28 +139,14 @@ export function initPage({ reducedMotion }) {
     }
   });
 
-  // ---------- process cable fills as you scroll ----------
-  const process = $('.process__track');
-  const stages = $$('.process__track li');
-  const onScroll = () => {
-    header.classList.toggle('is-scrolled', window.scrollY > 8);
-    const rect = process.getBoundingClientRect();
-    const vertical = window.innerWidth <= 900;
-    const start = window.innerHeight * 0.85;
-    const span = vertical ? rect.height : window.innerHeight * 0.45;
-    const fill = reducedMotion ? 1 : clamp((start - rect.top) / span);
-    process.style.setProperty('--fill', fill.toFixed(3));
-    stages.forEach((li, i) => li.classList.toggle('is-lit', fill >= i / stages.length + 0.02));
-  };
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll);
-  onScroll();
-
   // ---------- quote form ----------
   const form = $('#quote');
   const kitList = $('#kit');
   const status = $('#form-status');
   const submit = form.querySelector('[type="submit"]');
+  const priceBox = $('#price');
+  const stepPanels = [...form.querySelectorAll('[data-form-step]')];
+  const serviceBox = (service) => form.querySelector(`input[name="services"][value="${service}"]`);
 
   const read = () => {
     const data = new FormData(form);
@@ -112,71 +162,201 @@ export function initPage({ reducedMotion }) {
     };
   };
 
-  const renderKit = () => {
-    const kit = startingKit(read());
+  const priceText = (data) => {
+    const range = priceRange(site.prices, data);
+    if (!range) return null;
+    return {
+      figure: range.low === range.high ? money(range.low) : `${money(range.low)} to ${money(range.high)}`,
+      note: `${range.unpriced.length ? `${range.unpriced.join(', ')} not included: quoted after the walkthrough. ` : ''}An estimate, confirmed once we've seen your home.`,
+    };
+  };
+
+  // ---------- plan bar ----------
+  const bar = $('.plan-bar');
+  const hasPrices = Object.values(site.prices || {}).some((sizes) => Object.values(sizes || {}).some(validPrice));
+  bar.querySelector('a').textContent = hasPrices ? 'See my price range' : 'Plan my home';
+  const covering = new Set(); // sections that already offer the same action
+  const updateBar = () => {
+    const { services } = read();
+    const narrow = window.innerWidth <= 900;
+    const wanted = services.length > 0 || (narrow && window.scrollY > window.innerHeight * 0.5);
+    bar.classList.toggle('is-shown', wanted && covering.size === 0);
+    document.body.classList.toggle('has-plan', services.length > 0);
+    $('#plan-bar-count').textContent = services.length ? `${services.length} chosen` : 'Nothing chosen yet';
+    $('#plan-bar-list').textContent = services.map((s) => SERVICES[s].short).join(', ');
+  };
+  const coverObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) covering.add(entry.target);
+      else covering.delete(entry.target);
+    });
+    updateBar();
+  }, { rootMargin: '0px 0px -15% 0px' });
+  [$('#plan'), $('.site-footer')].forEach((el) => coverObserver.observe(el));
+
+  /** A dot travels from the button that added something to the plan bar. */
+  const flyToPlan = (from) => {
+    if (reducedMotion || !bar.classList.contains('is-shown')) return;
+    const a = from.getBoundingClientRect();
+    const b = $('#plan-bar-count').getBoundingClientRect();
+    const dot = make('span', '', 'fly-dot');
+    document.body.append(dot);
+    const start = [a.left + a.width / 2, a.top + a.height / 2];
+    const end = [b.left + 8, b.top + b.height / 2];
+    const at = (x, y, scale) => `translate(${x}px, ${y}px) scale(${scale})`;
+    dot.animate([
+      { transform: at(...start, 1) },
+      { transform: at((start[0] + end[0]) / 2, Math.min(start[1], end[1]) - 60, 1.3), offset: 0.45 },
+      { transform: at(...end, 0.7) },
+    ], { duration: 600, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }).finished.finally(() => {
+      dot.remove();
+      bar.animate([{ scale: 1 }, { scale: 1.05 }, { scale: 1 }], { duration: 260 });
+    });
+  };
+
+  const renderPlan = () => {
+    const data = read();
+    const kit = startingKit(data);
+    // Keep rows that haven't changed, so only new items animate in.
+    const existing = new Map([...kitList.children].map((li) => [li.textContent, li]));
     kitList.replaceChildren(...(kit.length ? kit : ['Tick a service to see what it usually involves.']).map((item) => {
-      const li = document.createElement('li');
-      li.textContent = item;
-      if (!kit.length) li.className = 'is-empty';
+      const li = existing.get(item) || make('li', item);
+      li.className = kit.length ? '' : 'is-empty';
       return li;
     }));
-  };
-  form.addEventListener('change', renderKit);
-  renderKit();
-
-  // Every "Add to my plan" button mirrors its tick box in the form.
-  const syncAddButtons = () => {
+    const price = priceText(data);
+    priceBox.hidden = !price;
+    if (price) {
+      priceBox.querySelector('strong').textContent = price.figure;
+      priceBox.querySelector('small').textContent = price.note;
+    }
+    // Every "Add to my plan" button mirrors its tick box in the form.
     $$('[data-add]').forEach((button) => {
-      const added = form.querySelector(`input[name="services"][value="${button.dataset.add}"]`).checked;
+      const added = serviceBox(button.dataset.add).checked;
       button.textContent = added ? 'Added to your plan' : 'Add to my plan';
-      button.classList.toggle('is-added', added);
+      button.setAttribute('aria-pressed', String(added));
     });
+    // A picked problem stays marked for as long as its fix is in the plan.
+    $$('[data-problem]').forEach((chip) => {
+      if (!serviceBox(chip.dataset.problem).checked) chip.classList.remove('is-chosen');
+    });
+    $('#plan-summary').textContent = data.services.map((s) => SERVICES[s].short).join(', ') || 'Not sure yet';
+    updateBar();
   };
-  $$('[data-add]').forEach((button) => {
-    button.addEventListener('click', () => {
-      form.querySelector(`input[name="services"][value="${button.dataset.add}"]`).checked = true;
-      renderKit();
-      syncAddButtons();
-    });
-  });
-  form.addEventListener('change', (event) => {
-    if (event.target.name === 'services') syncAddButtons();
-  });
-  syncAddButtons();
 
+  /** Tick (or untick) a service from anywhere on the page. */
+  const setService = (service, on, from) => {
+    const box = serviceBox(service);
+    if (!box || box.checked === on) return;
+    box.checked = on;
+    renderPlan();
+    if (on) {
+      track('add-to-plan');
+      if (from) flyToPlan(from);
+    }
+  };
+
+  form.addEventListener('change', (event) => {
+    if (event.target.name === 'services' && event.target.checked) track('add-to-plan');
+    renderPlan();
+  });
+  $$('[data-add]').forEach((button) => {
+    button.addEventListener('click', () => setService(button.dataset.add, !serviceBox(button.dataset.add).checked, button));
+  });
+  $$('[data-choose]').forEach((link) => {
+    link.addEventListener('click', () => setService(link.dataset.choose, true));
+  });
+
+  // Links from the other pages arrive with the service already chosen: ?add=wifi
+  new URLSearchParams(window.location.search).getAll('add').forEach((service) => {
+    if (SERVICES[service]) serviceBox(service).checked = true;
+  });
+
+  new IntersectionObserver(([entry], observer) => {
+    if (!entry.isIntersecting) return;
+    track('price-seen');
+    observer.disconnect();
+  }, { threshold: 0.9 }).observe(priceBox);
+
+  // ---------- the two form steps ----------
+  let formStep = 1;
+  const showStep = (next, { focus = true } = {}) => {
+    formStep = next;
+    stepPanels.forEach((panel) => { panel.hidden = Number(panel.dataset.formStep) !== next; });
+    if (!focus) return;
+    const target = next === 2 ? form.elements.name : form.querySelector('#to-details');
+    target.focus({ preventScroll: true });
+    const top = form.getBoundingClientRect().top;
+    if (top < 0) form.scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' });
+  };
+  $('#to-details').addEventListener('click', () => {
+    status.textContent = '';
+    showStep(2);
+  });
+  $('#to-services').addEventListener('click', () => showStep(1));
+  showStep(1, { focus: false });
+
+  // Name, plus at least one way to reply.
   const checks = {
-    name: (v) => (v ? '' : 'Enter your name.'),
-    email: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Enter an email address, like name@domain.com.'),
+    name: (d) => (d.name ? '' : 'Enter your name.'),
+    email: (d) => {
+      if (d.email) return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email) ? '' : 'Enter an email address, like name@domain.com.';
+      return d.phone ? '' : 'Enter an email address or a phone number.';
+    },
+    phone: (d) => (!d.phone || d.phone.replace(/\D/g, '').length >= 6 ? '' : 'Enter a phone number with at least 6 digits.'),
   };
   const validate = (field) => {
     const input = form.elements[field];
-    const message = checks[field](input.value.trim());
+    const message = checks[field](read());
     input.setAttribute('aria-invalid', String(Boolean(message)));
     $(`#${field}-error`).textContent = message;
     return !message;
   };
   Object.keys(checks).forEach((field) => {
     form.elements[field].addEventListener('input', () => {
-      if (form.elements[field].getAttribute('aria-invalid') === 'true') validate(field);
+      Object.keys(checks).forEach((other) => {
+        if (form.elements[other].getAttribute('aria-invalid') === 'true') validate(other);
+      });
     });
   });
 
-  const asText = (d) => [
-    `Name: ${d.name}`,
-    `Email: ${d.email}`,
-    d.phone ? `Phone: ${d.phone}` : null,
-    d.town ? `Town or suburb: ${d.town}` : null,
-    `Home: ${SIZE[d.size].label}`,
-    `Floors: ${d.floors === '3' ? '3 or more' : d.floors}`,
-    `Interested in: ${d.services.map((s) => SERVICE_LABEL[s]).join(', ') || 'Not sure yet'}`,
-    '',
-    'Suggested starting kit:',
-    ...startingKit(d).map((item) => `- ${item}`),
-    d.notes ? `\nNotes:\n${d.notes}` : null,
-  ].filter((line) => line !== null).join('\n');
+  const asText = (d) => {
+    const price = priceText(d);
+    return [
+      `Name: ${d.name}`,
+      d.email ? `Email: ${d.email}` : null,
+      d.phone ? `Phone: ${d.phone}` : null,
+      d.town ? `Town or suburb: ${d.town}` : null,
+      `Home: ${SIZE[d.size].label}`,
+      `Floors: ${d.floors === '3' ? '3 or more' : d.floors}`,
+      `Interested in: ${d.services.map((s) => SERVICES[s].label).join(', ') || 'Not sure yet'}`,
+      price ? `Estimate shown: ${price.figure}` : null,
+      '',
+      'Suggested starting kit:',
+      ...startingKit(d).map((item) => `- ${item}`),
+      d.notes ? `\nNotes:\n${d.notes}` : null,
+    ].filter((line) => line !== null).join('\n');
+  };
+
+  const say = (state, message) => {
+    status.dataset.state = state;
+    status.textContent = message;
+  };
+  const done = (data, { counted = true } = {}) => {
+    if (counted) track('request-sent');
+    form.reset();
+    renderPlan();
+    showStep(1, { focus: false });
+    say('ok', `Request sent. We'll ${data.email ? `reply to ${data.email}` : `call ${data.phone}`}.`);
+  };
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    // Enter pressed on the first step moves on rather than sending.
+    if (formStep === 1) {
+      showStep(2);
+      return;
+    }
     const invalid = Object.keys(checks).filter((field) => !validate(field));
     if (invalid.length) {
       status.textContent = '';
@@ -184,12 +364,21 @@ export function initPage({ reducedMotion }) {
       return;
     }
     const data = read();
+    // A field people can't see. Only automated spam fills it in.
+    if (form.elements._gotcha.value) {
+      done(data, { counted: false });
+      return;
+    }
 
     if (!site.formEndpoint) {
+      if (/@example\.(com|org|net)$/i.test(site.email)) {
+        console.warn('Set email or formEndpoint in config.js before launch.');
+        say('error', "This form isn't connected yet, so nothing was sent.");
+        return;
+      }
       const subject = `Smart home request from ${data.name}`;
       window.location.href = `mailto:${site.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(asText(data))}`;
-      status.dataset.state = 'info';
-      status.textContent = `Your email app should open with the request written out. Press send there to finish. If nothing opened, email ${site.email}.`;
+      say('info', `Your email app should open with the request written out. Press send there to finish. If nothing opened, email ${site.email}.`);
       return;
     }
 
@@ -203,18 +392,47 @@ export function initPage({ reducedMotion }) {
         body: JSON.stringify({ ...data, summary: asText(data) }),
       });
       if (!response.ok) throw new Error(`Form endpoint returned ${response.status}`);
-      status.dataset.state = 'ok';
-      status.textContent = `Request sent. We'll reply to ${data.email}.`;
-      form.reset();
-      renderKit();
-      syncAddButtons();
+      done(data);
     } catch (error) {
       console.error(error);
-      status.dataset.state = 'error';
-      status.textContent = `The request didn't send. Check your connection and try again, or email ${site.email}.`;
+      say('error', `The request didn't send. Check your connection and try again, or email ${site.email}.`);
     } finally {
       submit.disabled = false;
       submit.textContent = 'Send request';
     }
   });
+
+  // ---------- camera fee calculator ----------
+  const fee = $('#fee');
+  const feeTotal = $('#fee-total');
+  const feePrompt = feeTotal.textContent;
+  fee.addEventListener('input', () => {
+    const monthly = Number(fee.value);
+    feeTotal.textContent = monthly > 0
+      ? `That's ${money(monthly * 60)} in fees over five years. Recording to your own recorder has no monthly fee; the equipment is a separate one-off cost in your quote.`
+      : feePrompt;
+    feeTotal.classList.toggle('is-total', monthly > 0);
+  });
+
+  // ---------- header state and the process cable, which fills as you scroll ----------
+  const process = $('.process__track');
+  const stages = $$('.process__track li');
+  const onScroll = () => {
+    header.classList.toggle('is-scrolled', window.scrollY > 8);
+    const rect = process.getBoundingClientRect();
+    const vertical = window.innerWidth <= 900;
+    const start = window.innerHeight * 0.85;
+    const span = vertical ? rect.height : window.innerHeight * 0.45;
+    const filled = reducedMotion ? 1 : clamp((start - rect.top) / span);
+    process.style.setProperty('--fill', filled.toFixed(3));
+    stages.forEach((li, i) => li.classList.toggle('is-lit', filled >= i / stages.length + 0.02));
+    updateBar();
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+
+  renderPlan();
+  onScroll();
+
+  return { setService };
 }
