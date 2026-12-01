@@ -620,6 +620,9 @@ details[open] p { animation: reveal 0.3s ease-out; }
   .layers button::before { display: none; }
   .layers button { padding-inline: 0.65rem; font-size: 0.82rem; }
 }
+@media (min-width: 901px) and (max-width: 1120px) {
+  .step--hero h1 { font-size: 2rem; }
+}
 
 @media (max-width: 900px) {
   :root { --header: 4rem; }

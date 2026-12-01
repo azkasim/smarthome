@@ -150,9 +150,18 @@
           <button type="button" data-layout="router" aria-pressed="true">One router</button>
           <button type="button" data-layout="planned" aria-pressed="false">Planned access points</button>
         </div>
-        <p class="coverage__summary" id="coverage-summary"></p>
+        <p class="coverage__summary" id="coverage-summary">Strong or good signal in 2 of 8 areas.</p>
         <p class="visually-hidden" id="coverage-live" aria-live="polite"></p>
-        <ul class="rooms" id="rooms"></ul>
+        <ul class="rooms" id="rooms">
+          <li><span class="room-dot room-dot--none" aria-hidden="true"></span><span class="room-name">Living room</span><span class="room-level">No signal</span></li>
+          <li><span class="room-dot room-dot--none" aria-hidden="true"></span><span class="room-name">Kitchen</span><span class="room-level">No signal</span></li>
+          <li><span class="room-dot room-dot--weak" aria-hidden="true"></span><span class="room-name">Garage</span><span class="room-level">Weak</span></li>
+          <li><span class="room-dot room-dot--none" aria-hidden="true"></span><span class="room-name">Back bedroom</span><span class="room-level">No signal</span></li>
+          <li><span class="room-dot room-dot--weak" aria-hidden="true"></span><span class="room-name">Bathroom</span><span class="room-level">Weak</span></li>
+          <li><span class="room-dot room-dot--good" aria-hidden="true"></span><span class="room-name">Main bedroom</span><span class="room-level">Good</span></li>
+          <li><span class="room-dot room-dot--strong" aria-hidden="true"></span><span class="room-name">Utility</span><span class="room-level">Strong</span></li>
+          <li><span class="room-dot room-dot--none" aria-hidden="true"></span><span class="room-name">Patio</span><span class="room-level">No signal</span></li>
+        </ul>
       </div>
       <div class="coverage__plan">
         <div class="coverage__map">
