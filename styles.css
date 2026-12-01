@@ -546,7 +546,12 @@ legend { padding: 0; margin-bottom: 0.75rem; font-weight: 600; }
 .proof__licences li { font-weight: 500; }
 
 /* ---------- service pages ---------- */
-.page__hero { padding-top: calc(var(--header) + clamp(3rem, 8vw, 6rem)); background: var(--frost); }
+.page__hero {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 3rem clamp(2rem, 6vw, 6rem);
+  padding-top: calc(var(--header) + clamp(3rem, 8vw, 6rem)); background: var(--frost);
+}
+.page__hero .explorer__diagram { background: var(--white); }
+.page__hero .explorer__diagram text { stroke: var(--white); }
 .page__hero h1 { max-width: 18ch; }
 .page__hero p { max-width: 36rem; margin-top: 1.25rem; font-size: var(--text-lg); line-height: 1.5; color: var(--slate); }
 .page__hero .button { margin-top: 2rem; }
@@ -697,7 +702,7 @@ details[open] p { animation: reveal var(--enter) var(--ease-out); }
 
   .explorer__tabs { flex-wrap: nowrap; margin-inline: calc(var(--gutter) * -1); padding: 0.25rem var(--gutter) 0.75rem; overflow-x: auto; scrollbar-width: none; }
   .explorer__panel { grid-template-columns: minmax(0, 1fr); margin-top: 1.5rem; }
-  .page__cols { grid-template-columns: minmax(0, 1fr); }
+  .page__hero, .page__cols { grid-template-columns: minmax(0, 1fr); }
 
   .process__track { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
   .process__track::before, .process__track::after { left: calc(0.625rem - 1px); right: auto; top: 0.5rem; bottom: 2rem; width: 2px; height: auto; }

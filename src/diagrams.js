@@ -107,6 +107,9 @@ function draw({ nodes, links, notes = [] }) {
   return `<svg viewBox="0 0 420 360" aria-hidden="true" focusable="false">${wires}${tiles}${extra}</svg>`;
 }
 
+/** The SVG for one job. The service pages have theirs written in at build time. */
+export const diagramSvg = (name) => draw(DIAGRAMS[name]);
+
 /** Turns the list of jobs into tabs. Without scripts the jobs simply stack. */
 export function initExplorer(root) {
   if (!root) return;

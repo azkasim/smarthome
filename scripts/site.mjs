@@ -3,6 +3,7 @@
 // robots.txt and, once a domain is set, sitemap.xml. Safe to run repeatedly.
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import { diagramSvg } from '../src/diagrams.js';
 
 const context = { window: {} };
 runInNewContext(readFileSync('config.js', 'utf8'), context);
@@ -106,13 +107,20 @@ function fillLinks(html) {
       : '<a data-site-link="phone" hidden></a>');
 }
 
+/** Draw each wiring diagram into its empty box, so these pages need no extra script. */
+const fillDiagrams = (html) => html.replace(/(<div[^<>]*\sdata-diagram="(\w+)"[^<>]*>)(?:<svg[\s\S]*?<\/svg>)?<\/div>/g,
+  (match, open, key) => `${open}${diagramSvg(key)}</div>`);
+
 for (const page of PAGES) {
   const original = readFileSync(page.file, 'utf8');
   const eol = original.includes('\r\n') ? '\r\n' : '\n';
   let html = original.replace(/\r\n/g, '\n');
   if (!html.includes('<!-- seo:start -->')) throw new Error(`${page.file} is missing the seo:start marker`);
   html = html.replace(/<!-- seo:start -->[\s\S]*?<!-- seo:end -->/, () => `<!-- seo:start -->\n${head(page)}\n  <!-- seo:end -->`);
-  html = fillLinks(fillText(html)).replace(/\n/g, eol);
+  html = fillLinks(fillText(html));
+  // The home page draws its own diagrams as it loads.
+  if (page.path !== '/') html = fillDiagrams(html);
+  html = html.replace(/\n/g, eol);
   if (html !== original) writeFileSync(page.file, html);
 }
 
