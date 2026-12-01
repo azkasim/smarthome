@@ -192,7 +192,7 @@ export function initPage({ reducedMotion }) {
     });
     updateBar();
   }, { rootMargin: '0px 0px -15% 0px' });
-  [$('#plan'), $('.site-footer')].forEach((el) => coverObserver.observe(el));
+  [$('#plan'), $('#rooms'), $('.site-footer')].forEach((el) => coverObserver.observe(el));
 
   /** A dot travels from the button that added something to the plan bar. */
   const flyToPlan = (from) => {
@@ -217,13 +217,14 @@ export function initPage({ reducedMotion }) {
   const renderPlan = () => {
     const data = read();
     const kit = startingKit(data);
-    // Keep rows that haven't changed, so only new items animate in.
+    // Leave unchanged rows where they are, so only new items animate in.
+    const items = kit.length ? kit : ['Tick a service to see what it usually involves.'];
     const existing = new Map([...kitList.children].map((li) => [li.textContent, li]));
-    kitList.replaceChildren(...(kit.length ? kit : ['Tick a service to see what it usually involves.']).map((item) => {
-      const li = existing.get(item) || make('li', item);
-      li.className = kit.length ? '' : 'is-empty';
-      return li;
-    }));
+    [...existing].forEach(([text, li]) => { if (!items.includes(text)) li.remove(); });
+    items.forEach((item, i) => {
+      const li = existing.get(item) || make('li', item, kit.length ? '' : 'is-empty');
+      if (kitList.children[i] !== li) kitList.insertBefore(li, kitList.children[i] || null);
+    });
     const price = priceText(data);
     priceBox.hidden = !price;
     if (price) {
