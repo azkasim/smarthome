@@ -268,6 +268,8 @@ function frame(now) {
 }
 
 new ResizeObserver(sizeHouse).observe(stage);
+// The opening words slide up, so measure again once they have settled.
+steps[0].addEventListener('animationend', () => { if (house) measureSteps(); });
 // Text can change a step's height; re-measure without resizing the canvas.
 new ResizeObserver(() => { if (house) measureSteps(); }).observe(tour);
 sizeHouse();

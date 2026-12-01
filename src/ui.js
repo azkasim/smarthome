@@ -182,8 +182,8 @@ export function initPage({ reducedMotion }) {
     const wanted = services.length > 0 || (narrow && window.scrollY > window.innerHeight * 0.5);
     bar.classList.toggle('is-shown', wanted && covering.size === 0);
     document.body.classList.toggle('has-plan', services.length > 0);
-    $('#plan-bar-count').textContent = services.length ? `${services.length} chosen` : 'Nothing chosen yet';
-    $('#plan-bar-list').textContent = services.map((s) => SERVICES[s].short).join(', ');
+    $('#plan-bar-count').textContent = services.length ? `${services.length} chosen` : 'Your plan';
+    $('#plan-bar-list').textContent = services.map((s) => SERVICES[s].short).join(', ') || 'Nothing chosen yet';
   };
   const coverObserver = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
